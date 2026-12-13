@@ -118,3 +118,101 @@
 .orbit-app.in-setup .setup-actions .button-ghost{border-radius:30px;min-width:140px}
 .orbit-app.in-setup .setup-panel .setup-callout{font-size:clamp(11px,.85vw,15px);background:rgba(7,31,86,.49)}
 @media(max-height:760px){.orbit-app.in-setup .setup-panel.glass-panel{max-height:95vh;border-radius:42px;padding:16px 33px}.cs-setup-brand{font-size:35px;margin:0 0 8px}.orbit-app.in-setup .setup-panel>h1{font-size:28px}.cs-setup-foursteps{margin:4px auto 11px}}
+
+/* QA pass: every principal console scene fits in the visible viewport.
+   Long lists scroll ONLY inside their own explicitly marked rails. */
+.cs-screen { overflow:hidden; }
+.cs-home { height:100%; min-height:0; padding:0 0 3px; display:grid; grid-template-rows:minmax(0,1fr) auto auto; gap:clamp(6px,1vh,12px); align-items:center; justify-items:center; }
+.cs-home-gallery { height:100%; min-height:0; max-height:100%; overflow:hidden; padding:12px 18px 5px; }
+.cs-home-gallery .cs-cover { width:clamp(83px,10vw,186px); height:min(31vh,260px); flex:0 1 186px; min-width:0; }
+.cs-home-gallery .cs-cover.is-current { width:clamp(130px,15vw,290px); height:min(42vh,355px); flex:0 1 290px; }
+.cs-home-info { min-height:0; gap:clamp(5px,.8vh,11px); }
+.cs-home-info h1 { font-size:clamp(24px,2.8vw,51px); max-width:min(92vw,1100px); overflow-wrap:anywhere; line-height:1.12; }
+.cs-home-actions { margin-top:3px; }
+.cs-home-actions .cs-primary { min-height:clamp(43px,6.5vh,61px); }
+.cs-home-bottom { position:static; justify-self:stretch; align-self:end; margin:0; }
+.cs-library-body { overflow:hidden; }
+.cs-shelves { overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
+.cs-system-view { grid-template-rows:clamp(38px,5vh,47px) minmax(0,1fr) minmax(180px,33vh); }
+.cs-case-row .cs-case { height:min(31vh,306px); width:clamp(92px,10vw,190px); }
+.cs-game-details { min-height:0; overflow:hidden; }
+.cs-sort-label { display:flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid rgba(147,201,255,.48); background:rgba(8,33,80,.55); border-radius:29px; cursor:pointer; }
+.cs-sort-label select { min-width:0; max-width:175px; border:0; padding:4px 0; appearance:none; color:#e8faff; background:transparent; font:inherit; cursor:pointer; }
+.cs-sort-label select option { color:#0a2455; background:#eaf6ff; }
+.cs-sort-label svg { pointer-events:none; flex-shrink:0; }
+.cs-sr-only { position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap; }
+/* A modal's close control must never overlap its illustrated +/device icon. */
+.modal-backdrop .modal { padding-top:clamp(38px,5vh,58px); }
+.modal-backdrop .modal-close { top:16px; right:17px; left:auto; z-index:2; width:44px; height:44px; display:grid; place-items:center; border-radius:13px; background:rgba(5,28,70,.82); border:1px solid rgba(152,224,255,.55); }
+.modal-backdrop .modal>.setup-icon { margin-top:10px; }
+@keyframes orbitSceneFloat {from {transform:scale(1.028) translate3d(-.6%,-.4%,0)}to {transform:scale(1.07) translate3d(.6%,.55%,0)}}
+@keyframes orbitWaterDrift {from {background-position:0 0,0 0}to {background-position:180px 0,0 0}}
+@keyframes orbitPlanetBloom {from {opacity:.65;filter:blur(2px)}to {opacity:1;filter:blur(5px)}}
+.cs-scene { animation:orbitSceneFloat 34s ease-in-out infinite alternate; will-change:transform; }
+.cs-scene-water { animation:orbitWaterDrift 21s linear infinite; }
+.cs-scene-planet { animation:orbitPlanetBloom 15s ease-in-out infinite alternate; }
+.cs-settings-panel,.cs-simple-page { overscroll-behavior:contain; }
+@media (max-height:760px) {
+  .cs-home {gap:4px;}
+  .cs-home-gallery .cs-cover {height:min(25vh,180px);}
+  .cs-home-gallery .cs-cover.is-current {height:min(36vh,250px);}
+  .cs-home-info h1 {font-size:clamp(22px,2.5vw,37px);}
+  .cs-home-actions .cs-primary {min-height:42px;}
+  .cs-system-view {grid-template-rows:36px minmax(0,1fr) minmax(155px,29vh);}
+  .cs-case-row .cs-case {height:min(25vh,190px);}
+}
+@media (prefers-reduced-motion:reduce) {
+  .cs-scene,.cs-scene-planet,.cs-scene-water {animation:none!important;will-change:auto;}
+}
+/* Compact, per-game statistics — no giant placeholder cards. */
+.cs-stats-page {height:100%;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:clamp(9px,1.5vh,18px);}
+.cs-stats-page .cs-page-heading h1 {display:flex;align-items:center;gap:12px;font-size:clamp(22px,2.3vw,36px);margin:0 0 5px;}
+.cs-stats-page .cs-page-heading p {color:#d2e5f7;margin:0;}
+.cs-stats-summary {display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.6vw,26px);}
+.cs-stats-mini {display:flex;align-items:center;gap:clamp(10px,1.3vw,20px);padding:clamp(12px,1.5vw,22px);border:1px solid #a8e1ff78;border-radius:21px;background:linear-gradient(105deg,#143b83cc,#7165c2a8);backdrop-filter:blur(19px);}
+.cs-stats-mini>svg {width:27px;height:27px;color:#9cffff;flex-shrink:0;}
+.cs-stats-mini>span {display:grid;gap:5px;min-width:0;}
+.cs-stats-mini strong {font-size:clamp(19px,2vw,33px);font-weight:670;line-height:1.1;}
+.cs-stats-mini small {color:#c1dffa;font-size:clamp(10px,.9vw,15px);}
+.cs-stats-content {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(12px,2vw,32px);min-height:0;}
+.cs-stats-content .cs-pane {min-height:0;padding:clamp(12px,1.5vw,25px);display:flex;flex-direction:column;}
+.cs-stats-content .cs-pane h2 {margin:0 0 13px;font-size:clamp(17px,1.4vw,25px);}
+.cs-stats-game {display:grid;grid-template-columns:minmax(85px,34%) 1fr;gap:clamp(10px,1.5vw,23px);min-height:0;align-items:start;}
+.cs-stats-game .cs-game-art {display:block;aspect-ratio:2/3;max-height:min(38vh,360px);border-radius:16px;overflow:hidden;}
+.cs-stats-game h3 {font-size:clamp(15px,1.4vw,25px);overflow-wrap:anywhere;margin:0 0 5px;}
+.cs-stats-game>div>span {color:#b8dbff;}
+.cs-stats-game dl {display:grid;gap:10px;margin:20px 0;}
+.cs-stats-game dl div {display:flex;justify-content:space-between;gap:12px;}
+.cs-stats-game dt {color:#bed3ed;}
+.cs-stats-game dd {font-weight:630;margin:0;text-align:right;}
+.cs-stats-list {min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+.cs-stats-list button {width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:clamp(9px,1vh,14px);margin:0 0 6px;background:#0d377d83;border:1px solid #96caff52;border-radius:14px;color:#e9faff;}
+.cs-stats-list button.cs-stats-selected {border-color:#70f4ff;box-shadow:inset 0 0 13px #35cbff45;}
+.cs-stats-number {color:#79dfff;font-size:17px;font-weight:800;}
+.cs-stats-name {display:grid;gap:4px;flex:1;min-width:0;}
+.cs-stats-name strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cs-stats-name small {color:#aacce6;}
+.cs-stats-time {white-space:nowrap;color:#b6efff;font-size:clamp(10px,.85vw,15px);}
+.cs-setting-control input[type=checkbox] {width:28px;height:28px;accent-color:#2ceaff;cursor:pointer;flex-shrink:0;}
+@media (max-width:900px){.cs-stats-content{grid-template-columns:1fr 1fr;gap:10px}.cs-stats-mini{padding:9px}.cs-stats-game{grid-template-columns:1fr}.cs-stats-game .cs-game-art{display:none}.cs-stats-game dl{margin:9px 0}}
+/* Controller dropdowns: explicit, visible choices instead of cycling values. */
+.cs-dropdown { position:relative;min-width:0;display:inline-block;z-index:6; }
+.cs-dropdown-trigger { display:flex;align-items:center;justify-content:space-between;gap:13px;width:100%;min-width:140px;max-width:270px;padding:10px 13px;color:#f1fcff;background:#0a2c69bd;border:1px solid #a2cbff91;border-radius:15px;cursor:pointer;text-align:left;white-space:nowrap; }
+.cs-dropdown-trigger span { overflow:hidden;text-overflow:ellipsis;min-width:0; }
+.cs-dropdown-trigger svg {flex-shrink:0;}
+.cs-dropdown-panel {z-index:35;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,85vw);max-height:min(65vh,580px);overflow:auto;padding:12px;background:linear-gradient(130deg,#0a275f,#224995 70%,#6558b0);border:2px solid #86eaff;border-radius:24px;box-shadow:0 0 0 100vmax #020d2a9c,0 15px 50px #000a,0 0 30px #27cfff88;overscroll-behavior:contain;}
+.cs-dropdown-panel [role=option] {width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(11px,1.6vh,18px);background:#184b9899;color:#fff;border:1px solid #9ad6ff44;border-radius:14px;margin-bottom:6px;text-align:left;}
+.cs-dropdown-panel [aria-selected=true] {border-color:#86ffff;background:linear-gradient(90deg,#159ded,#8e7adf);}
+.cs-dropdown-panel [role=option]:hover,.cs-dropdown-panel [role=option]:focus-visible {border-color:#d6ffff;background:linear-gradient(90deg,#1686cc,#887de4);}
+.cs-sort-label .cs-dropdown-trigger {min-width:160px;background:transparent;border:0;padding:2px 5px;font-size:inherit;}
+.modal .field-label .cs-dropdown,.modal .field-label .cs-dropdown-trigger {width:100%;max-width:none;}
+.cs-detail-emulator .cs-dropdown,.cs-detail-emulator .cs-dropdown-trigger {width:100%;min-width:0;}
+@media(max-width:900px){.cs-dropdown-trigger {min-width:85px;max-width:165px;}}
+.cs-stats-feature {overflow:hidden;}
+.cs-stats-sessions {min-height:0;margin-top:clamp(10px,1.7vh,22px);overflow:auto;overscroll-behavior:contain;}
+.cs-stats-sessions h3 {font-size:clamp(14px,1.1vw,19px);margin:0 0 9px;}
+.cs-stats-sessions>div {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #c4ecff35;font-size:clamp(10px,.75vw,13px);}
+.cs-stats-sessions>div span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cde8ff;}
+.cs-stats-sessions>div strong {color:#9ffbff;white-space:nowrap;}
+.cs-stats-sessions>div small {color:#c4d9f4;white-space:nowrap;}
+.cs-stats-sessions>p {color:#c4d9f4;font-size:12px;}

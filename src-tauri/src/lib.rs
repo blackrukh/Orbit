@@ -2,12 +2,21 @@
 //! no game/firmware downloads. User-chosen paths are passed to native child processes.
 mod emulator_download;
 mod orbit_updates;
+mod artwork_catalog;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, fs, io::Write, path::{Path, PathBuf}, process::Command, sync::Mutex, time::Instant};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
 use walkdir::WalkDir;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GameSession {
+    started_at: DateTime<Utc>,
+    duration_seconds: u64,
+    outcome: String,
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,6 +28,7 @@ struct Game {
     #[serde(default)] artwork_path: Option<String>,
     #[serde(default)] favorite: bool,
     #[serde(default)] playtime_seconds: u64,
+    #[serde(default)] sessions: Vec<GameSession>,
     #[serde(default)] last_played: Option<DateTime<Utc>>,
     #[serde(default)] emulator_id: Option<String>,
     #[serde(default)] manually_added: bool,
@@ -262,7 +272,7 @@ fn scan_library(s: State<'_,Shared>) -> Result<AppData,String> {
             let id=stable_id(path);
             if seen.insert(id.clone()) {
                 store.data.games.push(Game { id, title:proper_title(path), console:(*console).into(), path:path.to_string_lossy().to_string(),
-                    artwork_path: None, favorite: false, playtime_seconds:0, last_played:None, emulator_id:None, manually_added:false });
+                    artwork_path: None, favorite: false, playtime_seconds:0, sessions:vec![], last_played:None, emulator_id:None, manually_added:false });
                 added+=1;
             }
         }
@@ -279,7 +289,7 @@ fn add_game(path: String,console: String,s:State<'_,Shared>)->Result<AppData,Str
     let mut store=lock(&s)?;
     let id=stable_id(&source);
     if !store.data.games.iter().any(|g|g.id==id){
-        store.data.games.push(Game{id,title:proper_title(&source),console,path,artwork_path:None,favorite:false,playtime_seconds:0,last_played:None,emulator_id:None,manually_added:true});
+        store.data.games.push(Game{id,title:proper_title(&source),console,path,artwork_path:None,favorite:false,playtime_seconds:0,sessions:vec![],last_played:None,emulator_id:None,manually_added:true});
         store.diagnostic("info","add_game","Registered a user-selected game (original file remains in place)");
         store.save()?;
     }
@@ -318,6 +328,36 @@ fn game_artwork(game_id:String,s:State<'_,Shared>)->Result<Option<String>,String
     let bytes=fs::read(path).map_err(|e|e.to_string())?;
     Ok(Some(format!("data:{mime};base64,{}",STANDARD.encode(bytes))))
 }
+
+/// Looks up missing covers when connected, stores a small local PNG cache,
+/// and leaves explicit user-selected artwork untouched.
+#[tauri::command]
+async fn auto_game_artwork(app:AppHandle,game_id:String)->Result<Option<String>,String>{
+    use base64::{engine::general_purpose::STANDARD,Engine as _};
+    let (title,console,cache)={
+        let state=app.state::<Shared>();
+        let store=state.lock().map_err(|_|"State lock poisoned")?;
+        let Some(game)=store.data.games.iter().find(|g|g.id==game_id) else {return Ok(None)};
+        if game.artwork_path.as_ref().is_some_and(|p|Path::new(p).is_file()) {
+            return Ok(None);
+        }
+        (game.title.clone(),game.console.clone(),Path::new(&store.data.root).join("Artwork/Covers").join(format!("{}.png",game.id)))
+    };
+    let fetched=tauri::async_runtime::spawn_blocking(move || artwork_catalog::fetch_cover(&console,&title,&cache))
+        .await.map_err(|e|e.to_string())??;
+    let Some(path)=fetched else {return Ok(None)};
+    let bytes=fs::read(&path).map_err(|e|e.to_string())?;
+    {
+        let state=app.state::<Shared>();
+        let mut store=state.lock().map_err(|_|"State lock poisoned")?;
+        let game=get_game(&mut store.data,&game_id)?;
+        if game.artwork_path.as_ref().is_some_and(|p|Path::new(p).is_file()) {return Ok(None)}
+        game.artwork_path=Some(path.to_string_lossy().to_string());
+        store.save()?;
+    }
+    Ok(Some(format!("data:image/png;base64,{}",STANDARD.encode(bytes))))
+}
+
 #[tauri::command]
 fn configure_emulator(emulator_id:String,executable:String,s:State<'_,Shared>)->Result<AppData,String>{
     if !Path::new(&executable).is_file() {return Err("Select the emulator's actual executable (not a directory)".into());}
@@ -390,6 +430,7 @@ fn launch_game(app:AppHandle,game_id:String,s:State<'_,Shared>)->Result<String,S
         let _=store.save(); return Err(format!("Could not start game: {err}"));
     }};
     let pid=child.id();
+    let started_at=Utc::now();
     store.diagnostic("info","launch_game",format!("Started {} (pid {pid})",game.title));
     if let Ok(g)=get_game(&mut store.data,&game_id){g.last_played=Some(Utc::now());}
     store.save()?;
@@ -400,12 +441,20 @@ fn launch_game(app:AppHandle,game_id:String,s:State<'_,Shared>)->Result<String,S
         let state=app.state::<Shared>();
         if let Ok(mut guard)=state.lock(){
             let duration=started.elapsed().as_secs();
-            if let Ok(g)=get_game(&mut guard.data,&game_id){g.playtime_seconds=g.playtime_seconds.saturating_add(duration);}
-            let (level,details)=match result {Ok(status) if status.success()=> ("info",format!("Process exited normally; {duration}s monitored")),
-                Ok(status)=>("warn",format!("Process exited with {status}; {duration}s monitored")),
-                Err(error)=>("error",format!("Failed to monitor game process: {error}"))};
+            let (level,outcome,details)=match result {Ok(status) if status.success()=> ("info","completed",format!("Process exited normally; {duration}s monitored")),
+                Ok(status)=>("warn","exited with error",format!("Process exited with {status}; {duration}s monitored")),
+                Err(error)=>("error","monitoring error",format!("Failed to monitor game process: {error}"))};
+            if let Ok(g)=get_game(&mut guard.data,&game_id){
+                g.playtime_seconds=g.playtime_seconds.saturating_add(duration);
+                g.sessions.push(GameSession{started_at,duration_seconds:duration,outcome:outcome.to_string()});
+                if g.sessions.len()>100 {g.sessions.drain(..g.sessions.len()-100);}
+            }
             guard.diagnostic(level,"launch_game",details);
             let _=guard.save();
+            drop(guard);
+            // Emit after releasing the store lock; the frontend may immediately
+            // request a fresh snapshot in response to this notification.
+            let _=app.emit("orbit://game-session-finished", &game_id);
         }; // End the temporary lock result before `state` is dropped (E0597).
     });
     Ok(format!("Started {}",game.title))
@@ -596,7 +645,7 @@ pub fn run() {
             app.manage(Mutex::new(store));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![app_snapshot, complete_setup,scan_library,add_game,toggle_favorite,set_game_artwork,game_artwork,
+        .invoke_handler(tauri::generate_handler![app_snapshot, complete_setup,scan_library,add_game,toggle_favorite,set_game_artwork,game_artwork,auto_game_artwork,
             configure_emulator,add_custom_emulator,set_emulator_args,assign_emulator,update_preferences,launch_game,import_mod,remove_game,rename_game,refresh_emulator_detection,report_frontend_error,health_check,export_diagnostics,system_platform,emulator_release,install_emulator,complete_emulator_download,check_orbit_update,install_orbit_update])
         .run(tauri::generate_context!())
         .expect("error running Orbit");

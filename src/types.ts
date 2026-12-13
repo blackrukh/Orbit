@@ -1,6 +1,11 @@
 export type Family = 'Nintendo' | 'PlayStation' | 'Xbox';
 export type Console = 'Wii' | 'Wii U' | 'Switch' | 'PS2' | 'PS3' | 'PS4' | 'Xbox 360';
 
+export interface GameSession {
+  startedAt: string;
+  durationSeconds: number;
+  outcome: string;
+}
 export interface Game {
   id: string;
   title: string;
@@ -9,6 +14,7 @@ export interface Game {
   artworkPath: string | null;
   favorite: boolean;
   playtimeSeconds: number;
+  sessions?: GameSession[];
   lastPlayed: string | null;
   emulatorId: string | null;
   manuallyAdded: boolean;

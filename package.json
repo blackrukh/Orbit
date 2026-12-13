@@ -8,7 +8,7 @@
     "build": "npm run check:boot-hooks && npm run smoke:boot && npm run test:console && tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test:console": "tsx tools/test-console-order.mts",
+    "test:console": "tsx tools/test-console-order.mts && node tools/test-console-qa.mjs",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
     "check:boot-hooks": "node tools/check-boot-hook-order.mjs",

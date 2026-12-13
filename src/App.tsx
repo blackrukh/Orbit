@@ -13,9 +13,10 @@ import { allConsoles, consoles, families, familyOf, formatDate, formatTime } fro
 import type { Console, Emulator, Family, Game, OrbitData } from './types';
 import { choosePath, isDesktop, native, openWebsite, snapshot } from './api';
 import { useControllerNavigation } from './controller-navigation';
-import ConsoleShell, { SHELL_CATEGORIES, SHELL_TABS } from './ConsoleShell';
+import ConsoleShell, { ConsoleDropdown } from './ConsoleShell';
 import type { ConsoleCategory, ConsolePage } from './ConsoleShell';
-import { cycle } from './console-navigation-order';
+import { nextTopTab } from './console-navigation-order';
+import { unlockOrbitAudio, playOrbitCue } from './orbit-audio';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
 import type { EmulatorRelease, DownloadProgress } from './types';
@@ -118,6 +119,26 @@ export default function App() {
   const [customArgs, setCustomArgs] = useState('{game}');
   const [addGameConsole, setAddGameConsole] = useState<Console>('PS2');
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const artAttempts=useRef(new Set<string>());
+  // WebView2 requires a user gesture before sound can start. Keep navigation
+  // audible (quietly) without making sound a prerequisite for any action.
+  useEffect(()=>{
+    const unlock=()=>unlockOrbitAudio();
+    let lastFocus:EventTarget|null=null;
+    const focus=(event:FocusEvent)=>{
+      if(event.target===lastFocus)return;
+      lastFocus=event.target;
+      if(event.target instanceof HTMLElement && event.target.matches('button,select,input'))playOrbitCue('move');
+    };
+    const click=()=>playOrbitCue('select');
+    window.addEventListener('pointerdown',unlock);
+    window.addEventListener('keydown',unlock);
+    window.addEventListener('orbit:user-action',unlock);
+    window.addEventListener('focusin',focus);
+    window.addEventListener('click',click);
+    return ()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);window.removeEventListener('orbit:user-action',unlock);window.removeEventListener('focusin',focus);window.removeEventListener('click',click)};
+  },[]);
+
 
   const notify = useCallback((message: string, kind: NonNullable<Toast>['kind'] = 'info') => {
     setToast({ message, kind });
@@ -223,6 +244,30 @@ export default function App() {
     return () => { active = false; };
   }, [data?.games]);
 
+  // A local cover cache is filled automatically for missing games via Libretro
+  // community thumbnails. Never replaces manually chosen covers.
+  useEffect(()=>{
+    if(!isDesktop||!data?.setupCompleted)return;
+    let active=true;
+    const pending=data.games.filter(g=>!g.artworkPath&&!artAttempts.current.has(g.id));
+    const worker=async(batch:Game[])=>{
+      for(const game of batch){
+        if(!active)break;
+        // Mark an attempt only when it actually starts. A library refresh
+        // can cancel a worker, and its unprocessed games must remain eligible.
+        if(artAttempts.current.has(game.id))continue;
+        artAttempts.current.add(game.id);
+        try {
+          const image=await native<string|null>('auto_game_artwork',{gameId:game.id});
+          if(image&&active)setArtwork(old=>({...old,[game.id]:image}));
+        }catch{/* Network failures simply leave the fallback cover. */}
+      }
+    };
+    void worker(pending.filter((_,i)=>i%2===0));
+    void worker(pending.filter((_,i)=>i%2===1));
+    return()=>{active=false};
+  },[data?.setupCompleted,data?.games]);
+
   const openFamily = useCallback((next: Family) => {
     setFamily(next); setConsoleCategory(next); setFilter('All consoles'); setSearch(''); setPage('library');
     const first = data?.games.filter(g => familyOf(g.console) === next).sort((a, b) => a.title.localeCompare(b.title))[0];
@@ -257,6 +302,8 @@ export default function App() {
     // A real confirmation dialog takes precedence over the shell's menus.
     if (orbitUpdateApproval) { setOrbitUpdateApproval(false); return; }
     if (showInstallApproval) { setShowInstallApproval(null); return; }
+    // Dismiss a visible dropdown before its enclosing Add Game / Emulator modal.
+    if(document.querySelector('.cs-dropdown-panel')) { window.dispatchEvent(new Event('orbit:dropdown-back')); return; }
     if (showAddGame) { setShowAddGame(false); return; }
     if (showAddEmulator) { setShowAddEmulator(false); return; }
     if(document.querySelector('.cs-quick-backdrop')) { window.dispatchEvent(new Event('orbit:console-back')); return; }
@@ -275,18 +322,14 @@ export default function App() {
     setPage('home');
   }, [page, showAddGame, showAddEmulator, data?.setupCompleted, setupPreview, setup, showInstallApproval, orbitUpdateApproval, consoleCategory]);
   useControllerNavigation({
-    key: `${(!data?.setupCompleted || setupPreview)? `setup-${setup}`:page}-${consoleCategory}-${showAddGame}-${showAddEmulator}-${!!showInstallApproval}-${orbitUpdateApproval}`,
+    key: `${(!data?.setupCompleted || setupPreview)? `setup-${setup}`:page}-${showAddGame}-${showAddEmulator}-${!!showInstallApproval}-${orbitUpdateApproval}`,
     onBack: goBack,
     onController: setGamepad,
     onShoulder: (delta) => {
-      if (!data?.setupCompleted || setupPreview || showInstallApproval || orbitUpdateApproval || showAddGame || showAddEmulator || document.querySelector('.cs-quick-backdrop')) return;
-      if (page === 'library') {
-        setConsoleCategory(current => {
-          return cycle(SHELL_CATEGORIES,current,delta);
-        });
-      } else {
-        setPage(cycle(SHELL_TABS, SHELL_TABS.includes(page)?page:'home',delta));
-      }
+      if (!data?.setupCompleted || setupPreview || showInstallApproval || orbitUpdateApproval || showAddGame || showAddEmulator || document.querySelector('.cs-quick-backdrop') || document.querySelector('.cs-dropdown-panel')) return;
+      // Shoulder buttons ONLY change the five top-level tabs, regardless of
+      // which control currently holds focus. Console categories use the D-pad.
+      setPage(nextTopTab(page,delta));
     },
     onOptions: () => {
       if (!data?.setupCompleted || setupPreview || showInstallApproval || orbitUpdateApproval || document.querySelector('.cs-quick-backdrop')) return;
@@ -306,6 +349,21 @@ export default function App() {
     let unlisten:(()=>void)|undefined;
     void listen<DownloadProgress>('orbit://emulator-download',event=>{
       if(active)setDownloadProgress(old=>({...old,[event.payload.emulatorId]:event.payload}));
+    }).then(fn=>{if(active)unlisten=fn;else fn();}).catch(()=>{});
+    return()=>{active=false;unlisten?.();};
+  },[]);
+
+  // Refresh local playtime and recorded sessions after a game process exits.
+  // Listening (rather than polling) keeps game-specific Statistics current.
+  useEffect(() => {
+    if(!isDesktop)return;
+    let active=true;
+    let unlisten:(()=>void)|undefined;
+    void listen<string>('orbit://game-session-finished', async () => {
+      try {
+        const updated=await snapshot();
+        if(active)setData(updated);
+      } catch { /* a later refresh can still recover the saved sessions */ }
     }).then(fn=>{if(active)unlisten=fn;else fn();}).catch(()=>{});
     return()=>{active=false;unlisten?.();};
   },[]);
@@ -339,7 +397,7 @@ export default function App() {
     try {
       const result=await native<OrbitUpdateStatus>('check_orbit_update');
       setOrbitUpdate(result);
-      notify(!result.configured?'Signed updater is not configured in this build.':result.available?`Orbit v${result.version} is available.`:'Orbit is up to date.',result.available?'success':'info');
+      notify(!result.configured?'This preview cannot check updates: the public verification key was not included in the build.':result.available?`Orbit v${result.version} is available.`:'Orbit is up to date.',result.available?'success':'info');
     }catch(error){const message=logError(error);setOrbitUpdateError(message);notify(message,'error');}
     finally {setOrbitUpdateChecking(false);}
   };
@@ -486,8 +544,8 @@ export default function App() {
     />
     {orbitUpdateApproval&&orbitUpdate?.version&&<div className="modal-backdrop" role="presentation"><section className="modal glass-panel update-approval" role="dialog" aria-modal="true" aria-label="Approve Orbit update"><div className="setup-icon"><RefreshCw size={28}/></div><span className="eyebrow">OFFICIAL SIGNED RELEASE</span><h2>Update Orbit to v{orbitUpdate.version}?</h2><p>Orbit will download the publisher-signed Windows installer, verify its signature and close the launcher to install. Finish any running game before continuing. Your local game library will stay in place.</p><div className="modal-actions"><button className="button button-ghost" onClick={()=>setOrbitUpdateApproval(false)}>Later</button><button className="button button-primary" data-nav-default="true" onClick={()=>void installOrbitUpdate()}><ShieldCheck size={18}/> Update now</button></div></section></div>}
     {showInstallApproval && <div className="modal-backdrop" role="presentation"><section className="modal glass-panel download-consent" role="dialog" aria-modal="true" aria-label="Approve emulator downloads"><div className="setup-icon"><Download size={28}/></div><span className="eyebrow">OFFICIAL EMULATOR PACKAGES</span><h2>Approve downloads</h2><p>Orbit will download these emulator builds directly from their official GitHub Releases into your selected Orbit folder. This requires an internet connection.</p><div className="download-consent-list" data-controller-scroll="priority" aria-label="Packages to install">{showInstallApproval.map(r=><div key={r.emulatorId} tabIndex={0} aria-label={`${r.emulatorId} ${r.version}`}><strong>{r.emulatorId.toUpperCase()} <small>{r.version}</small></strong><span>{r.assetName} · {r.bytes?(r.bytes/1048576).toFixed(1)+' MB':'size unknown'}</span><small>{r.autoExtract?'ZIP / 7z · unpacked automatically':'Package · manual install may be needed'} · {r.sha256?'SHA-256 published by upstream':'No upstream checksum provided'}</small><small>Publisher: {r.source}</small></div>)}</div><div className="setup-callout"><ShieldCheck size={18}/> No emulator is downloaded without approval. Orbit never downloads copyrighted games, system firmware or BIOS.</div><div className="modal-actions"><button className="button button-ghost" onClick={()=>setShowInstallApproval(null)}>Cancel</button><button className="button button-primary" data-nav-default="true" onClick={()=>void approveDownloads()}><Download size={17}/> Download {showInstallApproval.every(r=>r.bytes>0)?(showInstallApproval.reduce((n,r)=>n+r.bytes,0)/1048576).toFixed(0)+' MB':'selected'}</button></div></section></div>}
-    {showAddGame && <div className="modal-backdrop" onMouseDown={() => setShowAddGame(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add game"><button className="modal-close" onClick={() => setShowAddGame(false)}><X size={20}/></button><div className="setup-icon"><Plus size={26}/></div><span className="eyebrow">EXPAND YOUR UNIVERSE</span><h2>Add a game</h2><p>Import a game file or installed native app that you already own. The original stays in place.</p><label className="field-label">Console<select value={addGameConsole} onChange={e => setAddGameConsole(e.target.value as Console)}>{allConsoles.map(c => <option key={c}>{c}</option>)}</select></label><button className="button button-primary full-width" disabled={busy} onClick={() => void addGame(addGameConsole)}><Upload size={18}/> Choose game file</button><div className="modal-note"><Info size={16}/> For folder-format games (such as PS3), put your game inside the appropriate Orbit folder and use Scan Library. The game is not downloaded or copied.</div></section></div>}
-    {showAddEmulator && <div className="modal-backdrop" onMouseDown={() => setShowAddEmulator(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add custom emulator"><button className="modal-close" onClick={() => setShowAddEmulator(false)}><X size={20}/></button><div className="setup-icon"><Cpu size={26}/></div><span className="eyebrow">BUILD YOUR OWN CONNECTION</span><h2>Add custom emulator</h2><p>Select a trusted application and configure how it opens your game files.</p><label className="field-label">Display name<input value={customName} onChange={e => setCustomName(e.target.value)} placeholder="My Emulator" /></label><label className="field-label">Console<select value={customConsole} onChange={e => setCustomConsole(e.target.value as Console)}>{allConsoles.map(c => <option key={c}>{c}</option>)}</select></label><label className="field-label">Executable<button className="path-box compact" onClick={() => void perform('choose_emulator', () => choosePath(), path => { if (path) setCustomExecutable(path); })}><FolderOpen size={17}/><span>{customExecutable || 'Choose executable...'}</span></button></label><label className="field-label">Launch arguments<input value={customArgs} onChange={e => setCustomArgs(e.target.value)} placeholder="{game}" /></label><div className="modal-note"><ShieldCheck size={16}/> Commands are executed directly, without a shell. Only connect programs you trust.</div><button className="button button-primary full-width" disabled={!customName.trim() || !customExecutable || busy} onClick={addCustomEmulator}><Plus size={17}/> Add to Orbit</button></section></div>}
+    {showAddGame && <div className="modal-backdrop" onMouseDown={() => setShowAddGame(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add game"><button className="modal-close" onClick={() => setShowAddGame(false)}><X size={20}/></button><div className="setup-icon"><Plus size={26}/></div><span className="eyebrow">EXPAND YOUR UNIVERSE</span><h2>Add a game</h2><p>Import a game file or installed native app that you already own. The original stays in place.</p><label className="field-label">Console<ConsoleDropdown label="Game system" value={addGameConsole} onChange={v=>setAddGameConsole(v as Console)} options={allConsoles.map(c=>({value:c,label:c}))}/></label><button className="button button-primary full-width" disabled={busy} onClick={() => void addGame(addGameConsole)}><Upload size={18}/> Choose game file</button><div className="modal-note"><Info size={16}/> For folder-format games (such as PS3), put your game inside the appropriate Orbit folder and use Scan Library. The game is not downloaded or copied.</div></section></div>}
+    {showAddEmulator && <div className="modal-backdrop" onMouseDown={() => setShowAddEmulator(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add custom emulator"><button className="modal-close" onClick={() => setShowAddEmulator(false)}><X size={20}/></button><div className="setup-icon"><Cpu size={26}/></div><span className="eyebrow">BUILD YOUR OWN CONNECTION</span><h2>Add custom emulator</h2><p>Select a trusted application and configure how it opens your game files.</p><label className="field-label">Display name<input value={customName} onChange={e => setCustomName(e.target.value)} placeholder="My Emulator" /></label><label className="field-label">Console<ConsoleDropdown label="Emulator system" value={customConsole} onChange={v=>setCustomConsole(v as Console)} options={allConsoles.map(c=>({value:c,label:c}))}/></label><label className="field-label">Executable<button className="path-box compact" onClick={() => void perform('choose_emulator', () => choosePath(), path => { if (path) setCustomExecutable(path); })}><FolderOpen size={17}/><span>{customExecutable || 'Choose executable...'}</span></button></label><label className="field-label">Launch arguments<input value={customArgs} onChange={e => setCustomArgs(e.target.value)} placeholder="{game}" /></label><div className="modal-note"><ShieldCheck size={16}/> Commands are executed directly, without a shell. Only connect programs you trust.</div><button className="button button-primary full-width" disabled={!customName.trim() || !customExecutable || busy} onClick={addCustomEmulator}><Plus size={17}/> Add to Orbit</button></section></div>}
     {downloading && <div className="download-live" role="status"><LoaderCircle size={19} className="spin"/><div><strong>Downloading emulator packages</strong>{Object.values(downloadProgress).filter(p=>p.phase==='downloading'||p.phase==='extracting').map(p=><span key={p.emulatorId}>{p.emulatorId} · {p.phase} {p.total?Math.round(100*p.received/p.total)+'%':''}</span>)}</div></div>}
     {toast && <div className={`toast toast-${toast.kind}`} role="status">{toast.kind === 'error' ? <AlertCircle size={19}/> : toast.kind === 'success' ? <CheckCircle2 size={19}/> : <Info size={19}/>}<span>{toast.message}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={16}/></button></div>}
   </div>;
@@ -590,8 +648,8 @@ export default function App() {
     </>}
     {orbitUpdateApproval&&orbitUpdate?.version&&<div className="modal-backdrop" role="presentation"><section className="modal glass-panel update-approval" role="dialog" aria-modal="true" aria-label="Approve Orbit update"><div className="setup-icon"><RefreshCw size={28}/></div><span className="eyebrow">OFFICIAL SIGNED RELEASE</span><h2>Update Orbit to v{orbitUpdate.version}?</h2><p>Orbit will download the publisher-signed Windows installer, verify its signature and close the launcher to install. Finish any running game before continuing. Your local game library will stay in place.</p><div className="modal-actions"><button className="button button-ghost" onClick={()=>setOrbitUpdateApproval(false)}>Later</button><button className="button button-primary" data-nav-default="true" onClick={()=>void installOrbitUpdate()}><ShieldCheck size={18}/> Update now</button></div></section></div>}
     {showInstallApproval && <div className="modal-backdrop" role="presentation"><section className="modal glass-panel download-consent" role="dialog" aria-modal="true" aria-label="Approve emulator downloads"><div className="setup-icon"><Download size={28}/></div><span className="eyebrow">OFFICIAL EMULATOR PACKAGES</span><h2>Approve downloads</h2><p>Orbit will download these emulator builds directly from their official GitHub Releases into your selected Orbit folder. This requires an internet connection.</p><div className="download-consent-list" data-controller-scroll="priority" aria-label="Packages to install">{showInstallApproval.map(r=><div key={r.emulatorId} tabIndex={0} aria-label={`${r.emulatorId} ${r.version}`}><strong>{r.emulatorId.toUpperCase()} <small>{r.version}</small></strong><span>{r.assetName} · {r.bytes?(r.bytes/1048576).toFixed(1)+' MB':'size unknown'}</span><small>{r.autoExtract?'ZIP / 7z · unpacked automatically':'Package · manual install may be needed'} · {r.sha256?'SHA-256 published by upstream':'No upstream checksum provided'}</small><small>Publisher: {r.source}</small></div>)}</div><div className="setup-callout"><ShieldCheck size={18}/> No emulator is downloaded without approval. Orbit never downloads copyrighted games, system firmware or BIOS.</div><div className="modal-actions"><button className="button button-ghost" onClick={()=>setShowInstallApproval(null)}>Cancel</button><button className="button button-primary" data-nav-default="true" onClick={()=>void approveDownloads()}><Download size={17}/> Download {showInstallApproval.every(r=>r.bytes>0)?(showInstallApproval.reduce((n,r)=>n+r.bytes,0)/1048576).toFixed(0)+' MB':'selected'}</button></div></section></div>}
-    {showAddGame && <div className="modal-backdrop" onMouseDown={() => setShowAddGame(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add game"><button className="modal-close" onClick={() => setShowAddGame(false)}><X size={20}/></button><div className="setup-icon"><Plus size={26}/></div><span className="eyebrow">EXPAND YOUR UNIVERSE</span><h2>Add a game</h2><p>Import a game file or installed native app that you already own. The original stays in place.</p><label className="field-label">Console<select value={addGameConsole} onChange={e => setAddGameConsole(e.target.value as Console)}>{allConsoles.map(c => <option key={c}>{c}</option>)}</select></label><button className="button button-primary full-width" disabled={busy} onClick={() => void addGame(addGameConsole)}><Upload size={18}/> Choose game file</button><div className="modal-note"><Info size={16}/> For folder-format games (such as PS3), put your game inside the appropriate Orbit folder and use Scan Library. The game is not downloaded or copied.</div></section></div>}
-    {showAddEmulator && <div className="modal-backdrop" onMouseDown={() => setShowAddEmulator(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add custom emulator"><button className="modal-close" onClick={() => setShowAddEmulator(false)}><X size={20}/></button><div className="setup-icon"><Cpu size={26}/></div><span className="eyebrow">BUILD YOUR OWN CONNECTION</span><h2>Add custom emulator</h2><p>Select a trusted application and configure how it opens your game files.</p><label className="field-label">Display name<input value={customName} onChange={e => setCustomName(e.target.value)} placeholder="My Emulator" /></label><label className="field-label">Console<select value={customConsole} onChange={e => setCustomConsole(e.target.value as Console)}>{allConsoles.map(c => <option key={c}>{c}</option>)}</select></label><label className="field-label">Executable<button className="path-box compact" onClick={() => void perform('choose_emulator', () => choosePath(), path => { if (path) setCustomExecutable(path); })}><FolderOpen size={17}/><span>{customExecutable || 'Choose executable...'}</span></button></label><label className="field-label">Launch arguments<input value={customArgs} onChange={e => setCustomArgs(e.target.value)} placeholder="{game}" /></label><div className="modal-note"><ShieldCheck size={16}/> Commands are executed directly, without a shell. Only connect programs you trust.</div><button className="button button-primary full-width" disabled={!customName.trim() || !customExecutable || busy} onClick={addCustomEmulator}><Plus size={17}/> Add to Orbit</button></section></div>}
+    {showAddGame && <div className="modal-backdrop" onMouseDown={() => setShowAddGame(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add game"><button className="modal-close" onClick={() => setShowAddGame(false)}><X size={20}/></button><div className="setup-icon"><Plus size={26}/></div><span className="eyebrow">EXPAND YOUR UNIVERSE</span><h2>Add a game</h2><p>Import a game file or installed native app that you already own. The original stays in place.</p><label className="field-label">Console<ConsoleDropdown label="Game system" value={addGameConsole} onChange={v=>setAddGameConsole(v as Console)} options={allConsoles.map(c=>({value:c,label:c}))}/></label><button className="button button-primary full-width" disabled={busy} onClick={() => void addGame(addGameConsole)}><Upload size={18}/> Choose game file</button><div className="modal-note"><Info size={16}/> For folder-format games (such as PS3), put your game inside the appropriate Orbit folder and use Scan Library. The game is not downloaded or copied.</div></section></div>}
+    {showAddEmulator && <div className="modal-backdrop" onMouseDown={() => setShowAddEmulator(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add custom emulator"><button className="modal-close" onClick={() => setShowAddEmulator(false)}><X size={20}/></button><div className="setup-icon"><Cpu size={26}/></div><span className="eyebrow">BUILD YOUR OWN CONNECTION</span><h2>Add custom emulator</h2><p>Select a trusted application and configure how it opens your game files.</p><label className="field-label">Display name<input value={customName} onChange={e => setCustomName(e.target.value)} placeholder="My Emulator" /></label><label className="field-label">Console<ConsoleDropdown label="Emulator system" value={customConsole} onChange={v=>setCustomConsole(v as Console)} options={allConsoles.map(c=>({value:c,label:c}))}/></label><label className="field-label">Executable<button className="path-box compact" onClick={() => void perform('choose_emulator', () => choosePath(), path => { if (path) setCustomExecutable(path); })}><FolderOpen size={17}/><span>{customExecutable || 'Choose executable...'}</span></button></label><label className="field-label">Launch arguments<input value={customArgs} onChange={e => setCustomArgs(e.target.value)} placeholder="{game}" /></label><div className="modal-note"><ShieldCheck size={16}/> Commands are executed directly, without a shell. Only connect programs you trust.</div><button className="button button-primary full-width" disabled={!customName.trim() || !customExecutable || busy} onClick={addCustomEmulator}><Plus size={17}/> Add to Orbit</button></section></div>}
     {downloading && <div className="download-live" role="status"><LoaderCircle size={19} className="spin"/><div><strong>Downloading emulator packages</strong>{Object.values(downloadProgress).filter(p=>p.phase==='downloading'||p.phase==='extracting').map(p=><span key={p.emulatorId}>{p.emulatorId} · {p.phase} {p.total?Math.round(100*p.received/p.total)+'%':''}</span>)}</div></div>}
     {toast && <div className={`toast toast-${toast.kind}`} role="status">{toast.kind === 'error' ? <AlertCircle size={19}/> : toast.kind === 'success' ? <CheckCircle2 size={19}/> : <Info size={19}/>}<span>{toast.message}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={16}/></button></div>}
   </div>;

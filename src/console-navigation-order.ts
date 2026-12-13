@@ -7,3 +7,10 @@ export function cycle<T extends string>(items:readonly T[],current:T,delta:numbe
   const index=from<0?0:from;
   return items[(index+delta%items.length+items.length)%items.length];
 }
+
+/** Shoulder buttons always move between top-level tabs, never the library's
+ * PlayStation/Xbox/Nintendo sidebar categories. */
+export function nextTopTab(page:string, delta:number):typeof TOP_LEVEL_TABS[number] {
+  const current=TOP_LEVEL_TABS.find(tab=>tab===page)??'home';
+  return cycle(TOP_LEVEL_TABS,current,delta);
+}
