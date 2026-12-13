@@ -5,11 +5,11 @@ Orbit uses a simple branch workflow:
 | Branch | Purpose | Responsible maintainer | Merge target |
 | --- | --- | --- | --- |
 | `main` | Stable, review-approved source | @blackrukh | — |
-| `develop` | Integration branch, next release | @blackrukh & @orbit-dev | `main` after validation |
-| `feature/<topic>` | New UI/features/emulator adapters | @orbit-dev | `develop` |
+| `develop` | Integration branch, next release | @blackrukh | `main` after validation |
+| `feature/<topic>` | New UI/features/emulator adapters | @blackrukh | `develop` |
 | `fix/<topic>` | Bugs, dependency repairs and maintenance | @blackrukh | `develop` (urgent hotfix: `main`) |
 
-These are **working roles**, not automatic GitHub permissions. The `orbit-dev` account must be invited as a collaborator and accept the invitation before it can push to this repository.
+**@blackrukh is the sole maintainer of all branches.** The branch names describe work type, not separate GitHub accounts.
 
 ## Pull-request rules
 

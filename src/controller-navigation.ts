@@ -40,7 +40,7 @@ function navigate(dir:Direction) {
   const active=selected();
   if(!active || !items.includes(active)){firstFocus();return;}
   if(active instanceof HTMLSelectElement && (dir==='left'||dir==='right')){
-    const delta=dir==='right'||dir==='down'?1:-1;
+    const delta=dir==='right'?1:-1;
     active.selectedIndex=(active.selectedIndex+delta+active.options.length)%active.options.length;
     active.dispatchEvent(new Event('change',{bubbles:true}));return;
   }

@@ -2,7 +2,7 @@
 name = "orbit"
 version = "0.2.0"
 description = "A cross-platform emulation frontend"
-authors = ["Orbit contributors"]
+authors = ["blackrukh"]
 edition = "2021"
 license-file = "../LICENSE.md"
 

@@ -188,8 +188,7 @@ See [Releasing](docs/RELEASING.md) for the checklist required before enabling th
 
 ## Credits
 
-- **Project creator, maintainer & bug fixes:** [@blackrukh](https://github.com/blackrukh).
-- **Feature development:** [@orbit-dev](https://github.com/orbit-dev) (development role; individual contributions appear in GitHub commit history).
+- **Project creator, sole developer & maintainer:** [@blackrukh](https://github.com/blackrukh) — features, UI, bug fixes and releases.
 - **Tauri**, **Rust**, **React**, **TypeScript**, **Vite**, and **Lucide** — application tools and libraries; their respective licenses apply.
 - **Special thanks / inspiration:** [XOrA](https://github.com/aandujar98/xora) for its console-style interface approach, **Lichii** for mod-management inspiration, and **SUMEE!** for the idea of a unified emulator experience. Orbit is an independent project and is **not affiliated with, endorsed by, or a fork of** these projects.
 - **Visual inspiration:** PlayStation-style XMB navigation and Frutiger Aero aesthetics. All named brands remain the property of their respective owners.
