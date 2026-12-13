@@ -13,6 +13,10 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.name }}
+    # Public verification key enables read-only signed update checks in test
+    # builds, without exposing the private signer or signing PR artifacts.
+    env:
+      ORBIT_UPDATER_PUBLIC_KEY: ${{ vars.ORBIT_UPDATER_PUBLIC_KEY }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

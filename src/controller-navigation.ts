@@ -17,7 +17,9 @@ const visible=(el:HTMLElement)=> {
   const box=el.getBoundingClientRect(), css=getComputedStyle(el);
   return box.width>2 && box.height>2 && css.visibility!=='hidden' && css.display!=='none' && !el.closest('[aria-hidden="true"]');
 };
-const scope=():HTMLElement=>document.querySelector<HTMLElement>('.modal-backdrop .modal') ??
+const scope=():HTMLElement=>document.querySelector<HTMLElement>('.cs-dropdown-panel') ??
+  document.querySelector<HTMLElement>('.modal-backdrop .modal') ??
+  document.querySelector<HTMLElement>('.cs-quick-backdrop .cs-quick-menu') ??
   document.querySelector<HTMLElement>('.setup-overlay .setup-panel') ??
   document.querySelector<HTMLElement>('.orbit-app') ?? document.body;
 const options=():HTMLElement[]=>[...scope().querySelectorAll<HTMLElement>(focusable)].filter(visible);
@@ -30,11 +32,10 @@ function panViewport(x:number,y:number){
   if(!dx&&!dy)return;
   const region=scope();
   const active=selected();
-  const target=(region.querySelector<HTMLElement>('[data-controller-scroll="priority"]') ??
-    active?.closest<HTMLElement>('[data-controller-scroll]') ??
-    region.querySelector<HTMLElement>('[data-controller-scroll]') ??
-    [...region.querySelectorAll<HTMLElement>('*')].find(el=>el.scrollHeight>el.clientHeight+8 && getComputedStyle(el).overflowY!=='visible') ??
-    region) as HTMLElement;
+  const target=(active?.closest<HTMLElement>('[data-controller-scroll]') ??
+    region.querySelector<HTMLElement>('[data-controller-scroll="priority"]') ??
+    region.querySelector<HTMLElement>('[data-controller-scroll]')) as HTMLElement | null;
+  if(!target)return;
   const speed=23;
   target.scrollBy({left:dx*speed,top:dy*speed,behavior:'instant'});
 }
@@ -44,7 +45,9 @@ function markFocus(el:HTMLElement){
   document.querySelectorAll('.controller-focused').forEach(item=>item.classList.remove('controller-focused'));
   el.classList.add('controller-focused');
   el.focus({preventScroll:true});
-  el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+  // Never scroll the outer console page in response to controller focus.
+  const region=el.closest<HTMLElement>('[data-controller-scroll]');
+  if(region && region!==document.documentElement)el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
 }
 function firstFocus(){
   const items=options();
@@ -57,11 +60,25 @@ function navigate(dir:Direction) {
   const items=options();if(!items.length)return;
   const active=selected();
   if(!active || !items.includes(active)){firstFocus();return;}
-  if(active instanceof HTMLSelectElement && (dir==='left'||dir==='right')){
-    const delta=dir==='right'?1:-1;
-    active.selectedIndex=(active.selectedIndex+delta+active.options.length)%active.options.length;
-    active.dispatchEvent(new Event('change',{bubbles:true}));return;
+  // Console-specific focus routes are explicit. A player entering Library
+  // lands in its system list, and Right moves into the art rail without
+  // unpredictable diagonal jumps across the page.
+  if(dir==='down' && active.closest('.cs-nav') && document.querySelector('[data-console-page="library"]')) {
+    const target=document.querySelector<HTMLElement>('.cs-sidebar .cs-active');
+    if(target){markFocus(target);return;}
   }
+  if(dir==='right' && active.closest('.cs-sidebar')) {
+    const target=document.querySelector<HTMLElement>('.cs-case-row .cs-case.is-current, .cs-shelf-covers .cs-cover, .cs-shelf-empty');
+    if(target){markFocus(target);return;}
+  }
+  if(dir==='left' && active.matches('.cs-case-row .cs-case') &&
+      active===document.querySelector('.cs-case-row .cs-case:first-child')) {
+    const target=document.querySelector<HTMLElement>('.cs-sidebar .cs-active');
+    if(target){markFocus(target);return;}
+  }
+  // A closed dropdown must not silently rotate values when the player navigates.
+  // Press A/Enter to open the native picker instead.
+
   // Keep left/right movements inside a console shelf where possible.
   const r=active.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;
   const horizontal=dir==='left'||dir==='right';const sign=(dir==='left'||dir==='up')?-1:1;
@@ -90,7 +107,7 @@ function activate(){
   if(!el || !options().includes(el)){firstFocus();return;}
   if(el instanceof HTMLInputElement && ['checkbox','radio'].includes(el.type)){el.click();return;}
   if(el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement){el.click();return;}
-  if(el instanceof HTMLSelectElement){navigate('right');return;}
+  if(el instanceof HTMLSelectElement){try {el.showPicker();} catch {el.focus();el.click();}return;}
   el.focus();
 }
 export function useControllerNavigation(actions:NavigationActions){
@@ -120,6 +137,7 @@ export function useControllerNavigation(actions:NavigationActions){
       const previous=last.get(name);
       if(previous===undefined || repeat && now-previous>190){
         document.documentElement.dataset.orbitInput='gamepad';
+        window.dispatchEvent(new Event('orbit:user-action'));
         last.set(name,now);handler();
       }
     };
