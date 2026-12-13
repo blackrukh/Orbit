@@ -25,7 +25,7 @@ Orbit > Settings > **Orbit Update Center** checks for preview releases when Orbi
    Add repository **Variable** (not a secret):
    - `ORBIT_UPDATER_PUBLIC_KEY` = entire corresponding `.pub` file content.
 
-3. Keep `main` protected. Merge v0.3 code only after Windows and macOS checks pass. Verify the actual installed app on Windows before publishing new versions. The ordinary CI workflows deliberately DO NOT generate signed update artifacts.
+3. Keep `main` protected. Merge v0.3 code only after Windows and macOS checks pass. Verify the actual installed app on Windows before publishing new versions. The ordinary CI workflows deliberately DO NOT generate signed update artifacts. The release workflow creates a temporary Tauri updater configuration using the public key repository variable and the preview manifest endpoint; it is required when `bundle.createUpdaterArtifacts` is enabled. The private key is provided to the Tauri signer only through GitHub Actions secrets.
 
 ## Publishing an update
 
