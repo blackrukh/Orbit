@@ -12,7 +12,7 @@ const samples: [string, Console, string][] = [
 export const previewData: OrbitData = {
   setupCompleted: true,
   root: '/Users/you/Games/Orbit',
-  controller: 'DualSense (PS5)', theme: 'Orbit Dark', backgroundMode: 'Game artwork',
+  controller: 'DualSense (PS5)', theme: 'Orbit Dark', backgroundMode: 'Game artwork', displayMode: 'fullscreen',
   selectedConsoles: ['Wii', 'Wii U', 'Switch', 'Xbox 360', 'PS2', 'PS3', 'PS4'],
   games: samples.map(([title, console, id], i): Game => ({
     id, title, console, path: `/preview/${id}`, artworkPath: null, favorite: i === 0,
