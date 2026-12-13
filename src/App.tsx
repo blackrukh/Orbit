@@ -247,6 +247,18 @@ export default function App() {
     }
   });
 
+  // Hooks must run in the same order on the boot screen and after the snapshot arrives.
+  // Subscribing here (before the boot-screen early return) prevents React error #310.
+  useEffect(() => {
+    if(!isDesktop)return;
+    let active=true;
+    let unlisten:(()=>void)|undefined;
+    void listen<DownloadProgress>('orbit://emulator-download',event=>{
+      if(active)setDownloadProgress(old=>({...old,[event.payload.emulatorId]:event.payload}));
+    }).then(fn=>{if(active)unlisten=fn;else fn();}).catch(()=>{});
+    return()=>{active=false;unlisten?.();};
+  },[]);
+
   if (!data) return <div className="boot-screen"><Logo /><div className="boot-loader"/><span>Initializing your universe</span></div>;
   const showSetup = !data.setupCompleted || setupPreview;
   const isPreview = !isDesktop;
@@ -287,15 +299,6 @@ export default function App() {
       return native<OrbitData>('import_mod', { gameId: game.id, archive });
     }, result => { if (result) { setData(result); notify('Mod package saved. Installation is not yet supported in v0.1.', 'success'); } });
   };
-  useEffect(() => {
-    if(!isDesktop)return;
-    let active=true;
-    let unlisten:(()=>void)|undefined;
-    void listen<DownloadProgress>('orbit://emulator-download',event=>{
-      if(active)setDownloadProgress(old=>({...old,[event.payload.emulatorId]:event.payload}));
-    }).then(fn=>{if(active)unlisten=fn;else fn();}).catch(()=>{});
-    return()=>{active=false;unlisten?.();};
-  },[]);
   const requestDownloads = async (emulators: Emulator[]) => {
     if(!isDesktop){notify('Emulator downloads are available in the desktop app.', 'info');return;}
     if(!emulators.length){notify('Choose an emulator to install first.', 'info');return;}
