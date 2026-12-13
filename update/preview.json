@@ -1,10 +1,10 @@
 {
-  "version": "0.3.0",
-  "notes": "Orbit 0.3.0 release. See the GitHub release notes.",
+  "version": "0.4.0",
+  "notes": "Orbit 0.4.0 release. See the GitHub release notes.",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/blackrukh/Orbit/releases/download/app-v0.3.0/Orbit_0.3.0_x64-setup.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRV3BUd1dndWNvVElDNitMYWRFVFFJajBqK0VYeHhSN1J2bEtCVWg3NnU4V3h1dmFOejlBNmkvenV3aU01d2JvZDhHTHhrelUrMUtpUHU3bEw1dGxXUkQ5UnhyZWV4M2c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUyNDE5CWZpbGU6T3JiaXRfMC4zLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMy4wCkdGWFBIbHNBT3pENjZKT3pDTy9sNTkwVVdmSEJ1V1VrWWdtb2RsNW9xVEMxc0RITVloNHcvVzRVSXY5KzdMWlFON1lGQTREOWVOeFVWb1d1amh4dkNRPT0K"
+      "url": "https://github.com/blackrukh/Orbit/releases/download/app-v0.4.0/Orbit_0.4.0_x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRV3BUd1dndWNvVEY5b0hUYzdrWURobGhkSmRaNnVBUWdyNFlJdmVjTEU2TlZ5MWorakhCOEV0S3VKL1B4WVFlOUYxbndJSmlXVXpNRHY1UHFVdGVFYzRPYnIxSlI5eGdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTU0OTIyCWZpbGU6T3JiaXRfMC40LjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuNC4wCmFMSm9WRXN1SFMwUEZiYXhhVElYWVl4bVhkY1dibldXU3pYMVJRQ096MVNyeVNFMm1UdlU4dytzUVB3RTVMMTdSSlA4MmVBTisxS2toZTA3S0NMeERRPT0K"
     }
   }
 }
