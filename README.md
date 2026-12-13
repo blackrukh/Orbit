@@ -94,8 +94,6 @@ npm install
 npm run desktop:dev
 ```
 
-**Important:** The clone address is the intended future public repository address. Until `blackrukh/Orbit` has been created and published, use the provided source ZIP instead of `git clone`.
-
 Or use a browser-only **interface preview** (does not read your files or launch emulators):
 
 ```bash
@@ -111,7 +109,7 @@ Visit the local Vite address shown in the terminal. Browser preview displays fic
 npm run desktop:build
 ```
 
-Tauri creates platform-specific bundles under `src-tauri/target/release/bundle/` when its dependencies are installed and the build succeeds. **Build Windows binaries on Windows and macOS binaries on macOS.** A GitHub Actions workflow is included for both platforms, but CI has not yet run successfully in this repository.
+Tauri creates platform-specific bundles under `src-tauri/target/release/bundle/` when its dependencies are installed and the build succeeds. **Build Windows binaries on Windows and macOS binaries on macOS.** A GitHub Actions workflow is included for both platforms; consult the Actions tab for the latest CI results before relying on produced artifacts.
 
 ## First run
 
@@ -125,50 +123,6 @@ Orbit's first launch wizard walks through:
 6. Choose a visual theme and enter Orbit.
 
 To complete setup on the desktop build, the chosen data folder must be writable. You can preview the wizard later via **Settings → Library & Storage → First-run experience**.
-
-## Orbit folder layout
-
-Orbit creates these directories inside your chosen root:
-
-```text
-Orbit/
-├── Nintendo/
-│   ├── Wii/
-│   │   └── Your Game Name/
-│   ├── Wii U/
-│   │   └── Your Game Name/
-│   └── Switch/
-│       └── Your Game Name/
-├── PlayStation/
-│   ├── PS2/
-│   │   └── Your Game Name/
-│   ├── PS3/
-│   │   └── Your Game Name/
-│   └── PS4/
-│       └── Your Game Name/
-├── Xbox/
-│   └── Xbox 360/
-│       └── Your Game Name/
-├── Emulators/
-├── Mods/
-│   ├── Downloads/
-│   └── Backups/
-├── Artwork/
-│   ├── Covers/
-│   ├── Backgrounds/
-│   └── Custom/
-├── Saves/
-├── Backups/
-├── Themes/
-└── Data/
-    ├── state.json
-    ├── Logs/events.jsonl
-    └── Diagnostics/
-```
-
-Some emulators use their own configuration, save-data, and install directories. Orbit does not relocate these without an emulator-specific integration. **Do not assume copying your Orbit directory makes all your emulator installs portable.**
-
-Place compatible games under the appropriate folder and select **Scan library** from the library toolbar, or manually add a single file using **Add game**. Manually registered games stay in their original location. Orbit does not modify your game files when adding them to the library.
 
 ## How to play
 
@@ -212,21 +166,23 @@ See [Releasing](docs/RELEASING.md) for the checklist required before enabling th
 - [Contributing](CONTRIBUTING.md) — project currently not accepting external changes.
 - [Security policy](SECURITY.md) — responsible disclosure and safe defaults.
 - [Changelog](CHANGELOG.md) — release notes.
+- [Branching and reviews](docs/BRANCHING.md) — `main`, `develop`, feature and bug-fix workflow.
+- [CI triage](docs/CI_TRIAGE.md) — diagnosed build errors and Dependabot PR review.
 
 ## Credits
 
-- **Project creator / maintainer:** [@blackrukh](https://github.com/blackrukh).
-- **Development assistance:** OpenAI ChatGPT for initial scaffolding and documentation.
+- **Project creator, maintainer & bug fixes:** [@blackrukh](https://github.com/blackrukh).
+- **Feature development:** [@orbit-dev](https://github.com/orbit-dev) (development role; individual contributions appear in GitHub commit history).
 - **Tauri**, **Rust**, **React**, **TypeScript**, **Vite**, and **Lucide** — application tools and libraries; their respective licenses apply.
-- **Inspiration:** PlayStation-style XMB navigation, [XOrA](https://github.com/aandujar98/xora), Frutiger Aero aesthetics, and mod-manager design ideas from community projects including Lichii. These are **inspirations**, not dependencies or affiliations.
+- **Special thanks / inspiration:** [XOrA](https://github.com/aandujar98/xora) for its console-style interface approach, **Lichii** for mod-management inspiration, and **SUMEE!** for the idea of a unified emulator experience. Orbit is an independent project and is **not affiliated with, endorsed by, or a fork of** these projects.
+- **Visual inspiration:** PlayStation-style XMB navigation and Frutiger Aero aesthetics. All named brands remain the property of their respective owners.
 - **Emulators / tools:** Dolphin, Cemu, PCSX2, RPCS3, shadPS4, Xenia/Xenia Canary, XeniOS and third-party Switch tooling are independently developed by their respective contributors. Orbit does not contain their binaries or source code. Check each project's website and license before using or redistributing it.
-- **Orbit-specific artwork:** the ringed-planet logo and background elements are original project assets created for this prototype; game covers shown in browser preview are abstract placeholders.
 
 ## License and contributor policy
 
 **Source available; all rights reserved at this stage.** Making this repository public does not automatically give permission to copy, modify, or redistribute its original source or artwork. See [LICENSE.md](LICENSE.md). Third-party components retain their own licenses.
 
-External contributions are **not currently being accepted** while the architecture is being established. Issues and feedback are welcome once the public repository is available.
+External contributions are **not currently being accepted** while the architecture is being established. Issues and feedback are welcome; external code contributions are not currently accepted.
 
 ---
 
