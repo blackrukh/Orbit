@@ -26,6 +26,14 @@
       "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost"
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://raw.githubusercontent.com/blackrukh/Orbit/release-metadata/update/preview.json"
+      ]
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

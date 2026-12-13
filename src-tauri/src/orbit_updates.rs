@@ -5,9 +5,15 @@
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::UpdaterExt;
-use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
+use std::sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering}};
 
 const PREVIEW_METADATA: &str = "https://raw.githubusercontent.com/blackrukh/Orbit/release-metadata/update/preview.json";
+
+// Tracks successful plugin registration, not merely the presence of a key.
+// An optional update failure must not take down the launcher.
+static UPDATER_READY: AtomicBool = AtomicBool::new(false);
+
+pub fn mark_ready() { UPDATER_READY.store(true, Ordering::Release); }
 
 #[derive(Serialize)]
 #[serde(rename_all="camelCase")]
@@ -24,8 +30,7 @@ pub struct UpdateStatus {
 struct UpdateProgress { downloaded: u64, total: Option<u64>, phase: String }
 
 pub fn has_signing_key() -> bool {
-    cfg!(target_os="windows") && option_env!("ORBIT_UPDATER_PUBLIC_KEY")
-        .map(|key| !key.trim().is_empty()).unwrap_or(false)
+    cfg!(target_os="windows") && UPDATER_READY.load(Ordering::Acquire)
 }
 
 async fn query_update(app: &AppHandle) -> Result<Option<tauri_plugin_updater::Update>, String> {
