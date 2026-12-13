@@ -1,6 +1,7 @@
 //! Orbit's local-first desktop backend. No remote code execution, no shell interpolation,
 //! no game/firmware downloads. User-chosen paths are passed to native child processes.
 mod emulator_download;
+mod orbit_updates;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, fs, io::Write, path::{Path, PathBuf}, process::Command, sync::Mutex, time::Instant};
@@ -537,15 +538,61 @@ async fn install_emulator(app:AppHandle,emulator_id:String,root:String,approved_
     }).await.map_err(|e|format!("Emulator download worker failed: {e}"))?
 }
 #[tauri::command]
+async fn complete_emulator_download(app:AppHandle,emulator_id:String)->Result<AppData,String>{
+    tauri::async_runtime::spawn_blocking(move||{
+        let (root, package)={
+            let state=app.state::<Shared>();
+            let store=state.lock().map_err(|_|"Orbit state lock poisoned".to_string())?;
+            let emulator=store.data.emulators.iter().find(|e|e.id==emulator_id).ok_or("Emulator missing")?;
+            let package=emulator.downloaded_package.clone().ok_or("No downloaded package to finish")?;
+            (store.data.root.clone(),package)
+        };
+        let result=emulator_download::finish_existing(Path::new(&root),&emulator_id,&package);
+        let state=app.state::<Shared>();
+        let mut store=state.lock().map_err(|_|"Orbit state lock poisoned".to_string())?;
+        match result {
+            Ok(executable)=>{
+                let emu=store.data.emulators.iter_mut().find(|e|e.id==emulator_id).ok_or("Emulator missing")?;
+                emu.executable=executable;
+                store.diagnostic("info","emulator_detection",format!("Configured {emulator_id} from a previously downloaded package"));
+                store.save()?;
+                Ok(store.data.clone())
+            },
+            Err(error)=>{
+                store.diagnostic("warn","emulator_detection",format!("{emulator_id}: {error}"));
+                let _=store.save();
+                Err(error)
+            }
+        }
+    }).await.map_err(|e|format!("Extraction worker failed: {e}"))?
+}
+#[tauri::command]
+async fn check_orbit_update(app:AppHandle)->Result<orbit_updates::UpdateStatus,String>{
+    orbit_updates::check(app).await
+}
+#[tauri::command]
+async fn install_orbit_update(app:AppHandle,approved_version:String)->Result<(),String>{
+    orbit_updates::install(app,approved_version).await
+}
+#[tauri::command]
 fn system_platform()->String{platform().into()}
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| { let store=Store::load(app.handle()); app.manage(Mutex::new(store)); Ok(()) })
+        .setup(|app| {
+            if let Some(key)=option_env!("ORBIT_UPDATER_PUBLIC_KEY") {
+                if !key.trim().is_empty() {
+                    app.handle().plugin(tauri_plugin_updater::Builder::new().pubkey(key).build())?;
+                }
+            }
+            let store=Store::load(app.handle());
+            app.manage(Mutex::new(store));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![app_snapshot, complete_setup,scan_library,add_game,toggle_favorite,set_game_artwork,game_artwork,
-            configure_emulator,add_custom_emulator,set_emulator_args,assign_emulator,update_preferences,launch_game,import_mod,remove_game,rename_game,refresh_emulator_detection,report_frontend_error,health_check,export_diagnostics,system_platform,emulator_release,install_emulator])
+            configure_emulator,add_custom_emulator,set_emulator_args,assign_emulator,update_preferences,launch_game,import_mod,remove_game,rename_game,refresh_emulator_detection,report_frontend_error,health_check,export_diagnostics,system_platform,emulator_release,install_emulator,complete_emulator_download,check_orbit_update,install_orbit_update])
         .run(tauri::generate_context!())
         .expect("error running Orbit");
 }

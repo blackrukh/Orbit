@@ -57,7 +57,7 @@ fn client() -> Result<reqwest::blocking::Client,String> {
     reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(45))
         .connect_timeout(Duration::from_secs(12))
-        .user_agent("Orbit/0.2 (+https://github.com/blackrukh/Orbit)")
+        .user_agent("Orbit/0.3 (+https://github.com/blackrukh/Orbit)")
         .build().map_err(|e| format!("HTTP setup: {e}"))
 }
 fn supported_asset(asset: &GithubAsset,id:&str) -> bool {
@@ -72,32 +72,38 @@ fn supported_asset(asset: &GithubAsset,id:&str) -> bool {
             && (name.contains("arm64") || name.contains("aarch64") || name.contains("universal"))
     } else { false }
 }
-/// Parses only the first stable-release package published on Dolphin's own
-/// download page. Do not follow arbitrary links or mirror URLs.
+/// Dolphin explicitly asks download integrations to use its bot-protection-exempt
+/// updater API rather than scraping the HTML download page (which returns 403).
+/// See Dolphin's June 2026 progress report for the documented response shape.
+#[derive(Deserialize)]
+struct DolphinFeed { shortrev: String, artifacts: Vec<DolphinArtifact> }
+#[derive(Deserialize)]
+struct DolphinArtifact { system: String, url: String }
+fn dolphin_official_url(url: &str) -> bool {
+    url.starts_with("https://dl.dolphin-emu.org/releases/") ||
+    url.starts_with("https://dl.dolphin-emu.org/builds/")
+}
 fn fetch_dolphin()->Result<(Release,GithubAsset),String>{
-    let source="https://dolphin-emu.org/download/";
-    let html=client()?.get(source).send().map_err(|e|e.to_string())?
-        .error_for_status().map_err(|e|e.to_string())?
-        .text().map_err(|e|e.to_string())?;
-    let marker="https://dl.dolphin-emu.org/releases/";
-    let ext=if cfg!(target_os="windows") {"-x64.7z"} else if cfg!(target_os="macos") {"-universal.dmg"} else {return Err("Dolphin auto-download is not supported on this platform".into());};
-    let mut found=None;
-    for chunk in html.split(marker).skip(1).take(80) {
-        let ending=chunk.find(|c:char|c=='"'||c=='\''||c=='<'||c.is_whitespace());
-        if let Some(end)=ending {
-            let full=format!("{marker}{}",&chunk[..end]);
-            if full.ends_with(ext) && !full.contains("..") {found=Some(full);break;}
-        }
-    }
-    let url=found.ok_or("No official Dolphin stable download link could be found on the publisher's site")?;
-    let name=url.rsplit('/').next().ok_or("Invalid upstream download name")?.to_string();
-    let version=name.trim_start_matches("dolphin-").split('-').next().unwrap_or("current").to_string();
-    let bytes=client()?.head(&url).send().ok().and_then(|r|r.content_length()).unwrap_or(0);
-    let asset=GithubAsset{name:name.clone(),size:bytes,browser_download_url:url,digest:None};
-    let release=Release{emulator_id:"dolphin".into(),version,source:source.into(),asset_name:name,
-        bytes,auto_extract:false,sha256:None};
+    let source="https://dolphin-emu.org/update/latest/beta";
+    let response=client()?.get(source).send().map_err(|e|format!("Dolphin update API: {e}"))?
+        .error_for_status().map_err(|e|format!("Dolphin update API rejected request: {e}"))?;
+    let feed:DolphinFeed=response.json().map_err(|e|format!("Dolphin API response changed: {e}"))?;
+    let system=if cfg!(target_os="windows") {"Windows x64"}
+        else if cfg!(target_os="macos") {"macOS"}
+        else {return Err("Dolphin downloads not supported on this OS".into())};
+    let suffix=if cfg!(target_os="windows") {".7z"} else {".dmg"};
+    let url=feed.artifacts.iter().find(|a|
+        a.system.contains(system) && a.url.ends_with(suffix) && dolphin_official_url(&a.url))
+        .map(|a|a.url.clone()).ok_or("No compatible official Dolphin release artifact in its updater API")?;
+    let name=url.rsplit('/').next().ok_or("Invalid Dolphin package URL")?.to_string();
+    if !name.starts_with("dolphin-") || name.contains("..") {return Err("Unexpected Dolphin package name".into());}
+    let asset=GithubAsset{name:name.clone(),size:0,browser_download_url:url,digest:None};
+    let release=Release{emulator_id:"dolphin".into(),version:feed.shortrev,
+        source:source.into(),asset_name:name,bytes:0,
+        auto_extract:cfg!(target_os="windows"),sha256:None};
     Ok((release,asset))
 }
+
 fn fetch_asset(id: &str) -> Result<(Release, GithubAsset),String> {
     if id=="dolphin" {return fetch_dolphin();}
     let repo=project(id).ok_or_else(||format!("Automatic downloads for {id} are not yet available on this OS. You can still locate an installed executable inside Orbit."))?;
@@ -118,7 +124,7 @@ fn fetch_asset(id: &str) -> Result<(Release, GithubAsset),String> {
     let digest=asset.digest.as_deref().and_then(|d| d.strip_prefix("sha256:"))
         .filter(|d|d.len()==64 && d.bytes().all(|b|b.is_ascii_hexdigit())).map(str::to_owned);
     let release=Release { emulator_id:id.into(),version:github.tag_name,source:format!("https://github.com/{repo}"),
-        asset_name:asset.name.clone(),bytes:asset.size,auto_extract:asset.name.to_ascii_lowercase().ends_with(".zip"),sha256:digest };
+        asset_name:asset.name.clone(),bytes:asset.size,auto_extract:asset.name.to_ascii_lowercase().ends_with(".zip") || asset.name.to_ascii_lowercase().ends_with(".7z"),sha256:digest };
     Ok((release,asset))
 }
 pub fn release(id: &str)->Result<Release,String>{ Ok(fetch_asset(id)?.0) }
@@ -131,6 +137,7 @@ fn safe_directory_name(tag:&str)->String{
 }
 fn locate_executable(root:&Path,id:&str)->Option<PathBuf>{
     let names: &[&str]=match id {
+        "dolphin"=> &["Dolphin.exe","dolphin-emu","Dolphin.app/Contents/MacOS/Dolphin"],
         "cemu"=> &["Cemu.exe","Cemu","Cemu.app/Contents/MacOS/Cemu"],
         "rpcs3"=> &["rpcs3.exe","rpcs3","RPCS3.app/Contents/MacOS/rpcs3"],
         "pcsx2"=> &["pcsx2-qt.exe","pcsx2-qt","PCSX2.app/Contents/MacOS/pcsx2-qt"],
@@ -169,6 +176,53 @@ fn extract_zip(archive:&Path,destination:&Path)->Result<(),String>{
     }
     Ok(())
 }
+fn extract_package(root:&Path,id:&str,version:&str,package:&Path)->Result<Option<String>,String>{
+    let file=package.file_name().and_then(|n|n.to_str()).ok_or("Invalid package filename")?;
+    if !file.starts_with(&format!("{id}-")) {return Err("Package does not match selected emulator".into());}
+    let lower=file.to_ascii_lowercase();
+    if !lower.ends_with(".zip") && !lower.ends_with(".7z") {
+        return Err("This package needs manual installation. Extract or install it, then locate the executable.".into());
+    }
+    let dir=root.join("Emulators").join(id);
+    let version=safe_directory_name(version);
+    let installed=dir.join(&version);
+    if installed.exists() {
+        return locate_executable(&installed,id).map(|p|Some(p.to_string_lossy().into_owned()))
+            .ok_or_else(||"Package was already extracted, but no launcher was detected. Use Locate executable.".into());
+    }
+    let staging=dir.join(format!(".staging-{version}"));
+    if staging.exists(){fs::remove_dir_all(&staging).map_err(|e|e.to_string())?;}
+    fs::create_dir_all(&staging).map_err(|e|e.to_string())?;
+    let extraction=if lower.ends_with(".zip") {extract_zip(package,&staging)} else {
+        // Version 0.27+ validates paths and lets us bound archive expansion,
+        // entry count and decoder memory before writing files.
+        let limits=sevenz_rust2::ExtractLimits::new()
+            .max_total_size(4_000_000_000).max_entries(25_000).max_memory_kb(256*1024);
+        sevenz_rust2::decompress_file_with_limits(package,&staging,limits)
+            .map_err(|e|format!("7z extraction failed: {e}"))
+    };
+    if let Err(error)=extraction {let _=fs::remove_dir_all(&staging);return Err(error);}
+    if let Err(error)=fs::rename(&staging,&installed) {
+        let _=fs::remove_dir_all(&staging);
+        return Err(format!("Could not finish emulator extraction: {error}"));
+    }
+    Ok(locate_executable(&installed,id).map(|p|p.to_string_lossy().into_owned()))
+}
+/// Completes a package downloaded by an older Orbit version without downloading twice.
+/// Restricts the chosen archive to Orbit's own downloads directory and allowlisted IDs.
+pub fn finish_existing(root:&Path,id:&str,downloaded:&str)->Result<String,String>{
+    if id!="dolphin" && project(id).is_none() {return Err("Unknown emulator download".into());}
+    let allowed=root.join("Emulators/Downloads");
+    let path=fs::canonicalize(downloaded).map_err(|e|format!("Downloaded package missing: {e}"))?;
+    let allowed=fs::canonicalize(allowed).map_err(|e|e.to_string())?;
+    if !path.starts_with(&allowed) || !path.is_file() {return Err("Package is outside Orbit's managed download folder".into());}
+    let prefix=format!("{id}-");
+    let name=path.file_name().and_then(|x|x.to_str()).ok_or("Invalid package filename")?;
+    let version=name.strip_prefix(&prefix).ok_or("Unexpected emulator package name")?
+        .trim_end_matches(".zip").trim_end_matches(".7z");
+    extract_package(root,id,version,&path)?.ok_or_else(||"Extracted package, but could not detect an executable; select it manually.".into())
+}
+
 /// Performs blocking networking in a Tauri worker thread (never on the UI thread).
 /// The caller must first show upstream publisher, package and size for approval.
 pub fn install(app:&AppHandle,id:&str,root:&Path,approved_version:&str,approved_asset:&str)->Result<InstallResult,String>{
@@ -216,15 +270,8 @@ pub fn install(app:&AppHandle,id:&str,root:&Path,approved_version:&str,approved_
         emit(app,id,received,release.bytes,"downloaded");
         let mut executable=None;
         if release.auto_extract {
-            let install_dir=root.join("Emulators").join(id).join(safe_directory_name(&release.version));
-            let staging=root.join("Emulators").join(id).join(format!(".staging-{}",safe_directory_name(&release.version)));
-            if staging.exists(){fs::remove_dir_all(&staging).map_err(|e|e.to_string())?;}
-            fs::create_dir_all(&staging).map_err(|e|e.to_string())?;
             emit(app,id,received,release.bytes,"extracting");
-            if let Err(e)=extract_zip(&target,&staging){let _=fs::remove_dir_all(&staging);return Err(e);}
-            if install_dir.exists(){let _=fs::remove_dir_all(&staging);return Err("This emulator version already exists; existing files were not overwritten".into());}
-            fs::rename(&staging,&install_dir).map_err(|e|e.to_string())?;
-            executable=locate_executable(&install_dir,id).map(|p|p.to_string_lossy().into_owned());
+            executable=extract_package(root,id,&release.version,&target)?;
         }
         emit(app,id,received,release.bytes,"finished");
         Ok(InstallResult{release,package_path:target.to_string_lossy().into_owned(),executable,downloaded_sha256:calculated})
@@ -237,6 +284,10 @@ pub fn install(app:&AppHandle,id:&str,root:&Path,approved_version:&str,approved_
 mod tests {
     use super::*;
     #[test] fn source_allowlist(){assert!(project("cemu").is_some());assert!(project("custom").is_none());}
+    #[test] fn dolphin_urls_must_be_owned_by_dolphin(){
+        assert!(dolphin_official_url("https://dl.dolphin-emu.org/releases/2609/dolphin-2609-x64.7z"));
+        assert!(!dolphin_official_url("https://dl.dolphin-emu.org.evil.com/releases/dolphin.7z"));
+    }
     #[test] fn unsafe_archive_names_are_not_rewritten(){assert_eq!(safe_directory_name("v2/preview"),"v2_preview");}
     #[test] fn rejects_source_assets(){
         let asset=GithubAsset{name:"emulator-windows-x64-source.zip".into(),size:123,browser_download_url:"https://github.com/example".into(),digest:None};

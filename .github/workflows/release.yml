@@ -2,14 +2,22 @@ name: Draft Windows NSIS EXE pre-release
 
 on:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: write
 
 jobs:
   draft:
-    name: Windows NSIS setup EXE
+    # Publishing a release triggers ONLY the metadata job below.
+    if: github.event_name == 'workflow_dispatch'
+    name: Build and sign Windows NSIS setup EXE
     runs-on: windows-latest
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      ORBIT_UPDATER_PUBLIC_KEY: ${{ vars.ORBIT_UPDATER_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -19,31 +27,103 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
+      - name: Require signed-update credentials
+        shell: pwsh
+        run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY -or -not $env:ORBIT_UPDATER_PUBLIC_KEY) {
+            throw 'Configure the TAURI_SIGNING_PRIVATE_KEY secret and ORBIT_UPDATER_PUBLIC_KEY repository variable before releasing Orbit v0.3. See docs/UPDATER.md.'
+          }
       - run: npm install --no-audit --no-fund
       - run: npm run build
       - name: Rust tests
         working-directory: src-tauri
         run: cargo test
-      - name: Build NSIS setup only (no MSI or macOS packages)
-        run: npm run tauri -- build --bundles nsis
-      - name: Locate the single NSIS setup executable
+      - name: Build signed NSIS EXE only (no MSI or macOS packages)
         shell: pwsh
-        run: |
-          $installers = @(Get-ChildItem -Path 'src-tauri/target/release/bundle/nsis' -Filter '*-setup.exe' -File)
-          if ($installers.Count -ne 1) {
-            throw "Expected exactly one NSIS setup.exe, found $($installers.Count)"
-          }
-          $version = node -p "require('./package.json').version"
-          "ORBIT_RELEASE_EXE=$($installers[0].FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "ORBIT_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Create draft pre-release with one EXE asset
+        run: npm run tauri -- build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":true}}'
+      - name: Prepare a draft release with ONE EXE asset
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "app-v$env:ORBIT_VERSION"
-          gh release create $tag $env:ORBIT_RELEASE_EXE `
+          $installers = @(Get-ChildItem 'src-tauri/target/release/bundle/nsis' -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw "Expected exactly one NSIS installer, found $($installers.Count)" }
+          $installer = $installers[0]
+          $signaturePath = "$($installer.FullName).sig"
+          if (-not (Test-Path $signaturePath)) { throw 'Tauri did not generate the signed NSIS update signature' }
+          $signature = [System.IO.File]::ReadAllText($signaturePath).Trim()
+          $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($signature))
+          $version = node -p "require('./package.json').version"
+          $tag = "app-v$version"
+          $notes = @(
+            'Early alpha preview. The ONLY custom release download is a Windows NSIS setup EXE.'
+            'Bring your own lawfully obtained game content. Review README and docs/LEGAL.md.'
+            ''
+            'This signature is public release metadata and is used to verify in-app updates.'
+            "<!-- ORBIT_UPDATER_SIGNATURE_BASE64:$encoded -->"
+          ) -join "`n"
+          Set-Content -Path 'orbit-release-notes.md' -Value $notes -Encoding utf8
+          gh release create $tag $installer.FullName `
             --target $env:GITHUB_SHA `
-            --title "Orbit v$env:ORBIT_VERSION (development preview)" `
-            --notes 'Early alpha preview. The sole custom release download is a Windows NSIS setup EXE. Bring your own lawfully obtained game content. Review README and LEGAL.md.' `
+            --title "Orbit v$version (development preview)" `
+            --notes-file orbit-release-notes.md `
             --draft --prerelease
+
+  publish_metadata:
+    if: github.event_name == 'release' && github.event.action == 'published'
+    name: Publish signed updater manifest separately from the EXE
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Refresh preview or stable update metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^app-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Not an Orbit application release; leaving updater metadata unchanged.'
+            exit 0
+          fi
+          json="$(gh release view "$RELEASE_TAG" --repo "$REPO" --json body,assets,isPrerelease)"
+          signature_b64="$(jq -r '.body' <<< "$json" | grep -oE 'ORBIT_UPDATER_SIGNATURE_BASE64:[A-Za-z0-9+/=]+' | head -1 | cut -d: -f2)"
+          [[ -n "$signature_b64" ]] || { echo 'Release is missing its Tauri signature'; exit 1; }
+          signature="$(printf '%s' "$signature_b64" | base64 -d)"
+          [[ -n "$signature" ]] || { echo 'Tauri signature decoded to an empty string'; exit 1; }
+          mapfile -t assets < <(jq -r '.assets[].name' <<< "$json")
+          [[ "${#assets[@]}" == 1 && "${assets[0]}" == *-setup.exe ]] || {
+            echo 'Orbit releases must contain exactly one Windows NSIS EXE asset.'; exit 1;
+          }
+          version="${RELEASE_TAG#app-v}"
+          asset="${assets[0]}"
+          url="https://github.com/$REPO/releases/download/$RELEASE_TAG/$asset"
+          is_preview="$(jq -r '.isPrerelease' <<< "$json")"
+          channel="stable"
+          [[ "$is_preview" == true ]] && channel="preview"
+          jq -n --arg version "$version" --arg url "$url" --arg signature "$signature" \
+            --arg notes "Orbit $version release. See the GitHub release notes." \
+            '{version:$version,notes:$notes,platforms:{"windows-x86_64":{url:$url,signature:$signature}}}' > /tmp/orbit-latest.json
+          # The manifest is *not* a release asset. Keep the official public
+          # release page as a single-click EXE download.
+          git fetch origin release-metadata 2>/dev/null || true
+          if git show-ref --verify --quiet refs/remotes/origin/release-metadata; then
+            git switch -c release-metadata --track origin/release-metadata
+          else
+            git switch -c release-metadata
+          fi
+          mkdir -p update
+          cp /tmp/orbit-latest.json "update/${channel}.json"
+          git config user.name 'blackrukh'
+          git config user.email '261136768+blackrukh@users.noreply.github.com'
+          git add "update/${channel}.json"
+          if git diff --cached --quiet; then
+            echo 'Manifest already matches this release.'
+          else
+            git commit -m "build(updater): publish signed $channel manifest for Orbit $version"
+            git push origin HEAD:release-metadata
+          fi

@@ -177,3 +177,87 @@ button,.button,.controller-option,.console-chip{transition:background .18s,borde
 .details-quick-actions .quick-action:hover{background:rgba(48,120,211,.47);border-color:#72beff}
 @media(max-width:1050px){.details-panel.glass-panel{grid-template-columns:minmax(150px,215px) 1fr}.details-quick-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr)}}
 @media(max-width:650px){.details-panel.glass-panel{display:flex;flex-direction:column;align-items:stretch}.details-quick-actions{display:flex}.details-panel .details-art{align-self:center}.details-panel .details-art .game-box{max-height:240px}}
+
+/* ==============================================================
+   Orbit 0.3 — Aero atmosphere + genuinely controller-native focus
+   The active item is a softly illuminated selection, not a desktop
+   keyboard-outline drawn around every button. Keyboard focus remains
+   separately visible for accessibility.
+   ============================================================== */
+.cosmic-background { isolation:isolate; overflow:hidden; }
+.cosmic-background .aero-aurora,
+.cosmic-background .aero-caustics { position:absolute;inset:-12%;pointer-events:none;will-change:transform; }
+.cosmic-background .aero-aurora {
+  background:radial-gradient(ellipse 43% 40% at 69% 24%,rgba(84,192,253,.23),transparent 75%),
+    radial-gradient(ellipse 37% 35% at 20% 75%,rgba(76,244,212,.11),transparent 77%),
+    radial-gradient(ellipse 50% 28% at 76% 91%,rgba(48,107,245,.21),transparent 88%);
+  mix-blend-mode:screen;opacity:.52;
+  animation:orbit-aero-breathe 30s ease-in-out infinite alternate;
+}
+.cosmic-background .aero-caustics {
+  background:linear-gradient(125deg,transparent 15%,rgba(170,246,255,.055) 43%,transparent 57%),
+    radial-gradient(ellipse 56% 11% at 59% 90%,rgba(124,244,255,.17),transparent 96%);
+  transform:rotate(-5deg);opacity:.7;
+  animation:orbit-aero-light 34s ease-in-out infinite alternate;
+}
+@keyframes orbit-aero-breathe { from {transform:translate3d(-2.5%,1%,0) scale(1);opacity:.43} to {transform:translate3d(3%,-1.7%,0) scale(1.065);opacity:.73} }
+@keyframes orbit-aero-light {from{transform:translate3d(-3%,0,0) rotate(-6deg);opacity:.45}to{transform:translate3d(4%,-2%,0) rotate(-1deg);opacity:.83}}
+/* Slightly softer glass and airy light diffusion inspired by Frutiger Aero. */
+.orbit-app .glass-panel {background:linear-gradient(147deg,rgba(8,34,82,.56),rgba(8,21,60,.63) 62%,rgba(7,19,47,.7));box-shadow:inset 0 1px 0 rgba(220,252,255,.13),0 18px 50px rgba(0,7,33,.23);}
+.orbit-app .glass-panel::selection {background:#6dd6e866;}
+
+/* Conventional input is quiet, the focus indicator is not the interaction model. */
+.orbit-app button:focus-visible,
+.orbit-app a:focus-visible,
+.orbit-app input:focus-visible,
+.orbit-app select:focus-visible {
+  outline:1px solid rgba(159,225,255,.77)!important;
+  outline-offset:2px!important;
+  box-shadow:0 0 0 2px rgba(40,131,218,.14)!important;
+}
+/* Controller: item expands/glides rather than gaining a white rectangle. */
+html[data-orbit-input="gamepad"] .orbit-app .controller-focused,
+html[data-orbit-input="gamepad"] .orbit-app .controller-focused:focus-visible {
+  outline:none!important;outline-offset:0!important;
+  background-image:linear-gradient(100deg,rgba(99,199,252,.20),rgba(46,102,198,.13) 52%,rgba(6,42,117,.18))!important;
+  border-color:rgba(132,225,255,.31)!important;
+  box-shadow:inset 0 1px 0 rgba(222,250,255,.24),inset 5px 0 0 var(--platform-glow),0 10px 25px rgba(5,43,93,.19)!important;
+  filter:brightness(1.12);
+  transform:translate3d(5px,-1px,0) scale(1.012);
+  z-index:4;
+}
+html[data-orbit-input="gamepad"] .orbit-app .controller-focused:hover {filter:brightness(1.16);}
+html[data-orbit-input="gamepad"] .orbit-app .library-carousel .game-click.controller-focused,
+html[data-orbit-input="gamepad"] .orbit-app .library-carousel .game-click.controller-focused:focus-visible,
+html[data-orbit-input="gamepad"] .orbit-app .shelf-entry .controller-focused {
+  background:none!important;border-color:transparent!important;box-shadow:none!important;transform:translateY(-10px) scale(1.055);
+  filter:drop-shadow(0 8px 20px var(--platform-glow));
+}
+html[data-orbit-input="gamepad"] .orbit-app .side-rail .controller-focused,
+html[data-orbit-input="gamepad"] .orbit-app .rail-bottom .controller-focused {
+  border:0!important;border-radius:50%;transform:scale(1.13);box-shadow:inset 0 0 13px var(--platform-glow),0 0 22px rgba(72,172,240,.18)!important;
+}
+html[data-orbit-input="gamepad"] .orbit-app .installer-choice.controller-focused,
+html[data-orbit-input="gamepad"] .orbit-app .icon-button.controller-focused {transform:scale(1.09);}
+html[data-orbit-input="gamepad"] .orbit-app select.controller-focused,
+html[data-orbit-input="gamepad"] .orbit-app input.controller-focused {transform:none;}
+@media(prefers-reduced-motion: reduce){
+  .cosmic-background .aero-aurora,.cosmic-background .aero-caustics {animation:none!important;will-change:auto!important}
+  html[data-orbit-input="gamepad"] .orbit-app .controller-focused {transform:none!important}
+}
+/* Release UI reads as a console settings module rather than a web alert. */
+.update-center{grid-column:span 1;}
+.update-center .update-announcement{padding:18px 19px;margin:14px 0;border-radius:16px;border:1px solid rgba(96,219,250,.3);background:linear-gradient(110deg,rgba(21,106,171,.32),rgba(6,39,95,.21))}
+.update-center .update-announcement h3{font-size:23px;font-weight:630;margin:10px 0 5px;color:#effaff}
+.update-center .update-announcement p{font-size:12px;line-height:1.7;color:#c3d9ed;max-height:150px;overflow:auto;white-space:pre-line}
+.update-center .update-announcement .button{margin-top:14px}
+.update-download-progress{display:flex;gap:12px;align-items:center;padding:14px 16px;color:#bdeeff;background:rgba(24,102,144,.14);border-radius:12px}
+.update-approval{max-width:530px;}
+
+/* Drift the nebula itself a few pixels, not only the overlay glow. */
+@keyframes orbit-nebula-pan {
+  from {background-position: 48% 50%;}
+  to   {background-position: 52% 50%;}
+}
+.cosmic-background {animation:orbit-nebula-pan 100s ease-in-out infinite alternate;}
+@media (prefers-reduced-motion: reduce) { .cosmic-background {animation:none!important;} }
