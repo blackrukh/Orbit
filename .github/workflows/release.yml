@@ -40,7 +40,21 @@ jobs:
         run: cargo test
       - name: Build signed NSIS EXE only (no MSI or macOS packages)
         shell: pwsh
-        run: npm run tauri -- build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":true}}'
+        run: |
+          # Tauri 2 requires plugins.updater.pubkey when updater artifacts are enabled.
+          # Generate a CI-only config with the PUBLIC key; never place the private key here.
+          $releaseConfig = @{
+            bundle = @{ createUpdaterArtifacts = $true }
+            plugins = @{
+              updater = @{
+                pubkey = $env:ORBIT_UPDATER_PUBLIC_KEY.Trim()
+                endpoints = @('https://raw.githubusercontent.com/blackrukh/Orbit/release-metadata/update/preview.json')
+              }
+            }
+          }
+          $configPath = Join-Path $env:RUNNER_TEMP 'orbit-updater-release.json'
+          $releaseConfig | ConvertTo-Json -Depth 8 | Set-Content -Path $configPath -Encoding utf8
+          npm run tauri -- build --bundles nsis --config $configPath
       - name: Prepare a draft release with ONE EXE asset
         shell: pwsh
         env:
