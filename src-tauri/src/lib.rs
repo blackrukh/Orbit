@@ -636,9 +636,17 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            if let Some(key)=option_env!("ORBIT_UPDATER_PUBLIC_KEY") {
-                if !key.trim().is_empty() {
-                    app.handle().plugin(tauri_plugin_updater::Builder::new().pubkey(key).build())?;
+            // Tauri requires plugins.updater.pubkey to be present in the config,
+            // even when the verified public key is supplied via the Rust builder.
+            // A broken optional updater should never prevent Orbit from opening.
+            if cfg!(target_os = "windows") {
+                if let Some(key)=option_env!("ORBIT_UPDATER_PUBLIC_KEY") {
+                    if !key.trim().is_empty() {
+                        match app.handle().plugin(tauri_plugin_updater::Builder::new().pubkey(key).build()) {
+                            Ok(()) => orbit_updates::mark_ready(),
+                            Err(error) => eprintln!("Orbit signed updater unavailable: {error}"),
+                        }
+                    }
                 }
             }
             let store=Store::load(app.handle());
