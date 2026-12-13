@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0-alpha] — Controller-first redesign and in-app emulator packages (development)
+
+### Added
+- Full-window original space atmosphere art and more cinematic XMB-inspired Home, library carousel and game detail layouts.
+- Nintendo red, PlayStation electric blue and Xbox green accents.
+- Shared directional focus across first-run setup, modals, Home, library, emulator management, settings and diagnostics: DualSense and standard Gamepad API controllers (D-pad, stick, confirm, back, Options, shoulder buttons), plus keyboard.
+- Emulator selection and official package downloads from the setup wizard and Emulator Manager, with explicit approval and progress indicators.
+- Rust backend official-source allowlist, download safety limits, optional published SHA-256 checking, ZIP extraction validation, versioned install folders and diagnostic logging.
+- Downloaded package state in the library database, including manual follow-up for 7z/DMG packages.
+
+### Limitations
+- This version has not yet passed Windows/macOS CI or real-device controller smoke tests.
+- Archives other than ZIP are downloaded, not installed automatically. Native Switch tools are not integrated.
+- Official upstream feeds can change, and some release assets may not be compatible with the user's operating system.
+- No emulator, game, BIOS, firmware or keys are bundled in the Orbit installer.
+
 ## [0.1.0] — Initial source foundation
 
 ### Added

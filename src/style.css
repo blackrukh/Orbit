@@ -39,3 +39,141 @@
 .home-heading{margin:0 0 20px}.home-heading h1{font-size:33px;letter-spacing:-1.5px;margin:7px 0 3px}.home-heading p{margin:0;color:#8daacb;font-size:12px}.home-heading-star{color:#82c7ff;font-size:22px;vertical-align:top}.home-stage{display:grid;grid-template-columns:minmax(245px,.75fr) minmax(0,1.75fr);gap:19px}.home-destinations{padding:27px 25px;min-height:359px}.home-destinations h2{font-size:25px;letter-spacing:-.7px;margin:8px 0 24px}.home-platform-list{display:flex;flex-direction:column;gap:8px}.home-platform-list>button{width:100%;border-radius:10px;border:1px solid transparent;background:rgba(56,100,163,.08);display:flex;align-items:center;gap:12px;padding:11px;text-align:left;transition:.2s}.home-platform-list>button:hover,.home-platform-list>button.highlighted{background:linear-gradient(120deg,rgba(65,139,232,.32),rgba(58,102,202,.19));border-color:rgba(112,186,254,.47);box-shadow:inset 0 1px rgba(187,234,255,.1),0 4px 24px rgba(37,124,231,.16)}.destination-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;background:rgba(56,145,197,.14);border-radius:9px;color:#9bdfff}.destination-playstation{background:rgba(83,102,228,.13);color:#a3b6ff}.destination-xbox{background:rgba(61,204,131,.1);color:#9ce6bc}.destination-title{flex:1;display:flex;flex-direction:column;gap:4px}.destination-title strong{font-size:13px}.destination-title small{font-size:10px;color:#849fbd}.home-platform-list>button>svg{color:#96bbdc}.home-destination-add{background:none;border:0;display:flex;align-items:center;gap:8px;color:#8dbade;padding:13px 10px 0;font-size:11px;font-weight:730}.home-destination-add:hover{color:white}.home-feature{min-height:359px;position:relative;overflow:hidden;padding:25px;background:radial-gradient(ellipse at 70% 52%,rgba(25,82,153,.54),transparent 46%),linear-gradient(118deg,rgba(11,31,67,.65),rgba(7,34,77,.75))}.home-feature.feature-playstation{background:radial-gradient(ellipse at 69% 47%,rgba(45,66,182,.43),transparent 47%),linear-gradient(118deg,rgba(14,28,66,.74),rgba(8,28,70,.73))}.home-feature.feature-xbox{background:radial-gradient(ellipse at 69% 47%,rgba(26,136,105,.27),transparent 47%),linear-gradient(118deg,rgba(9,33,58,.7),rgba(8,28,70,.7))}.home-feature-overline{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}.home-feature-overline>span:last-child{font-size:9px;font-weight:900;letter-spacing:1.4px;color:#73accf}.home-feature .planet-scene{right:-35px;top:-44px;transform:scale(.89);transform-origin:center;opacity:.86}.home-feature-copy{position:absolute;bottom:30px;left:37px;max-width:310px;z-index:2}.home-feature-copy h2{font-size:39px;margin:5px 0;letter-spacing:-1.2px}.home-feature-copy p{font-size:12px;color:#a2c8e2;line-height:1.7;margin:5px 0 16px;max-width:275px}.home-feature-copy .button{font-size:11px}.feature-spark{font-size:26px;color:#8ad5ff}.feature-horizon{position:absolute;width:160%;height:240px;border-radius:50%;border-top:1px solid rgba(112,195,252,.38);bottom:-190px;left:-40px;box-shadow:0 -19px 58px rgba(52,152,230,.15)}.home-shelf{margin-top:28px}.home-shelf-content{padding:22px 25px;display:flex;align-items:stretch;gap:25px;min-height:277px}.home-shelf-covers{flex:1;display:flex;gap:20px;align-items:start;overflow-x:auto;padding-bottom:8px;scrollbar-color:#345e85 transparent;scrollbar-width:thin}.shelf-entry{width:135px;flex:0 0 135px;display:flex;flex-direction:column;gap:6px}.shelf-entry>button:first-child{border:0;background:transparent;padding:0;max-width:112px}.shelf-entry .game-box{height:162px}.shelf-entry .cover-title{font-size:14px}.shelf-entry strong{font-size:11px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shelf-entry small{font-size:9px;color:#809cb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shelf-details{border:0;background:none;color:#88c6f8;font-weight:760;display:flex;align-items:center;gap:2px;padding:0;font-size:10px;align-self:start}.shelf-details:hover{color:white}.home-shelf-actions{border-left:1px solid var(--line);padding-left:20px;display:flex;flex-direction:column;gap:10px;width:160px;flex:0 0 160px}.home-shelf-actions button{display:flex;flex-direction:column;gap:5px;text-align:left;background:rgba(25,58,103,.33);border:1px solid var(--line);border-radius:12px;min-height:98px;padding:13px}.home-shelf-actions button:hover{border-color:#72b5ea80;background:rgba(43,96,167,.27)}.home-shelf-actions button>span{color:#a3d6ff}.home-shelf-actions strong{font-size:11px}.home-shelf-actions small{font-size:9px;color:#829fbd}.home-shelf-empty{flex:1;display:flex;align-items:center;gap:17px;color:#89acd0}.home-shelf-empty>div{display:flex;flex-direction:column;gap:6px}.home-shelf-empty strong{font-size:14px;color:#bfdcff}.home-shelf-empty span{font-size:11px}
 @media(max-width:1020px){.home-stage{grid-template-columns:minmax(230px,1fr) minmax(0,1.3fr)}.home-feature .planet-scene{right:-145px;opacity:.5}.home-feature-copy{left:25px;bottom:25px}}
 @media(max-width:730px){.home-stage{grid-template-columns:1fr}.home-destinations{min-height:0}.home-feature{min-height:245px}.home-feature .planet-scene{right:-150px;top:-90px}.home-feature-copy h2{font-size:31px}.home-shelf-content{flex-direction:column}.home-shelf-actions{width:100%;flex-direction:row;border-left:0;border-top:1px solid var(--line);padding:15px 0 0}.home-shelf-actions button{flex:1}.home-shelf-covers{overflow-x:auto}}
+
+/* --------------------------------------------------------------
+   Orbit 0.2 / Console-first visual language
+   Original cosmic art, XMB-style air and controller-visible focus.
+   -------------------------------------------------------------- */
+:root{--platform-glow:#51adff;--platform-edge:rgba(101,186,255,.65)}
+.orbit-app{font-family:Inter,system-ui,"Segoe UI",sans-serif;background:#020718;color:#ecf7ff}
+.orbit-app.accent-nintendo{--platform-glow:#f45f79;--platform-edge:rgba(247,95,123,.7)}
+.orbit-app.accent-playstation{--platform-glow:#4faeff;--platform-edge:rgba(91,176,255,.7)}
+.orbit-app.accent-xbox{--platform-glow:#61ed9b;--platform-edge:rgba(84,238,146,.75)}
+.cosmic-background{background:#040a1f url('/space-scene.webp') center center /cover no-repeat!important;opacity:1}
+.cosmic-background::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,8,26,.86),rgba(2,8,26,.44) 41%,rgba(3,13,40,.25) 76%),linear-gradient(0deg,rgba(3,9,28,.55),transparent 38%);pointer-events:none}
+.cosmic-background .space-haze,.cosmic-background .atmosphere{opacity:.13}
+.orbit-app .glass-panel{background:linear-gradient(137deg,rgba(8,25,68,.64),rgba(6,16,47,.63));border-color:rgba(117,181,255,.16);box-shadow:inset 0 1px 0 rgba(174,229,255,.08),0 20px 45px rgba(1,3,25,.17);backdrop-filter:blur(21px);border-radius:16px}
+.app-topbar{height:75px;flex-basis:75px;background:linear-gradient(180deg,rgba(1,8,26,.61),rgba(0,8,27,.08));border:0;padding-inline:clamp(28px,4vw,72px)}
+.app-topbar .orbit-wordmark{font-weight:550;font-size:22px;letter-spacing:8px;text-shadow:0 0 17px #6fb4ff90}
+.app-topbar .orbit-mark{filter:drop-shadow(0 0 9px #58a4ff)}
+.main-content{padding:22px clamp(26px,3.5vw,68px) 38px;scrollbar-width:thin;animation:appear .45s ease}
+.side-rail{width:68px;flex-basis:68px;border-right:1px solid rgba(133,180,251,.14);background:linear-gradient(180deg,rgba(2,8,32,.80),rgba(2,8,24,.36))}
+.side-rail nav button,.rail-bottom button{border-radius:11px}
+.side-rail nav button.active,.rail-bottom button.active{color:white;box-shadow:inset 0 0 15px rgba(52,127,239,.25),0 0 24px rgba(31,140,255,.28);border:1px solid rgba(116,208,255,.66);background:linear-gradient(115deg,rgba(20,80,167,.58),rgba(24,47,131,.35))}
+.app-footer{height:45px;flex-basis:45px;border-color:rgba(160,208,255,.13);background:rgba(1,7,22,.44)}
+.button-primary{background:linear-gradient(115deg,#1869ca,#2597fb 44%,#3477ed)!important;border:1px solid #74c9ff!important;color:white!important;box-shadow:inset 0 1px rgba(230,252,255,.35),0 0 18px rgba(42,129,254,.32),0 0 38px rgba(38,129,255,.13)!important}
+.button-primary:hover{filter:brightness(1.12)}
+.button-ghost,.button-outline{background:linear-gradient(112deg,rgba(22,56,113,.48),rgba(24,55,105,.28))}
+button,.button,.controller-option,.console-chip{transition:background .18s,border-color .18s,transform .2s,box-shadow .18s,filter .18s}
+/* Real focus follows controller, not mouse hover. Never hide it for accessibility. */
+.orbit-app button:focus-visible,.orbit-app a:focus-visible,.orbit-app input:focus-visible,.orbit-app select:focus-visible,.orbit-app .controller-focused{
+  outline:2px solid #b8ecff!important;outline-offset:3px!important;
+  box-shadow:0 0 0 4px rgba(52,132,251,.28),0 0 25px var(--platform-glow),inset 0 0 15px rgba(75,175,255,.18)!important;
+  border-color:var(--platform-edge)!important;color:#fff!important;z-index:2;position:relative
+}
+.orbit-app input:focus-visible,.orbit-app select:focus-visible{outline-offset:1px!important}
+/* Home is a single cinematic stage, instead of a stack of generic dashboard cards. */
+.home-heading{margin:6px 0 22px}
+.home-heading h1{font-size:36px;font-weight:600;letter-spacing:-1.4px;text-shadow:0 0 24px #5185c86b}
+.home-heading>p{color:#afcdee}
+.home-stage{min-height:410px;display:grid;grid-template-columns:minmax(275px,.74fr) minmax(0,1.6fr);gap:0;position:relative;border:1px solid rgba(88,171,252,.24);border-radius:17px;overflow:hidden;background:linear-gradient(120deg,rgba(3,16,54,.76),rgba(3,17,53,.16) 57%,rgba(0,13,46,.1)),url('/space-scene.webp') center 55%/cover no-repeat;box-shadow:inset 0 1px rgba(170,223,255,.1),0 12px 45px #0006}
+.home-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(5,18,56,.17),transparent 55%)}
+.home-destinations.glass-panel{position:relative;z-index:2;background:linear-gradient(90deg,rgba(3,15,47,.76),rgba(4,20,58,.25));border:0;border-right:1px solid rgba(140,210,255,.11);border-radius:0;box-shadow:none;min-height:407px;padding:40px 28px 24px 38px;backdrop-filter:none}
+.home-destinations h2{font-weight:570;font-size:25px;margin:9px 0 28px}
+.home-platform-list{gap:8px}
+.home-platform-list>button{background:rgba(7,23,67,.38);min-height:59px;border-radius:7px;padding:9px 12px;border:1px solid rgba(116,187,252,.09)}
+.home-platform-list>button.highlighted,.home-platform-list>button:focus-visible{background:linear-gradient(90deg,rgba(35,112,217,.52),rgba(15,57,132,.12));border-color:rgba(116,220,255,.70);box-shadow:0 0 22px rgba(55,143,250,.26),inset 0 0 14px rgba(62,150,250,.18)}
+.home-platform-list>button:has(.destination-nintendo).highlighted{background:linear-gradient(90deg,rgba(167,34,73,.45),rgba(50,18,59,.17));border-color:rgba(246,99,132,.61);box-shadow:0 0 19px rgba(242,74,108,.23)}
+.home-platform-list>button:has(.destination-xbox).highlighted{background:linear-gradient(90deg,rgba(36,129,69,.42),rgba(5,46,47,.12));border-color:rgba(91,226,153,.58);box-shadow:0 0 19px rgba(65,229,130,.22)}
+.home-platform-list .destination-icon{border-radius:10px;box-shadow:inset 0 1px rgba(255,255,255,.08)}
+.home-platform-list .destination-nintendo{color:#ff9fa9;background:rgba(235,56,83,.18)}
+.home-platform-list .destination-playstation{color:#9cd4ff;background:rgba(36,105,255,.20)}
+.home-platform-list .destination-xbox{color:#98ffc0;background:rgba(21,171,75,.17)}
+.home-platform-list .destination-title strong{font-size:14px;font-weight:700}
+.home-platform-list .destination-title small{font-size:10px}
+.home-feature.glass-panel{position:relative;min-height:407px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
+.home-feature-overline{position:absolute;z-index:4;top:30px;left:30px;right:30px}
+.home-feature .planet-scene{width:500px;height:480px;right:4%;top:-60px;transform:none;opacity:1;filter:drop-shadow(0 0 28px #398bff5b)}
+.home-feature-copy{left:40px;bottom:45px;z-index:3}
+.home-feature-copy h2{font-weight:560;font-size:47px;letter-spacing:-1.5px;text-shadow:0 0 30px rgba(120,171,255,.35)}
+.home-feature-copy p{font-size:13px;color:#d4e5ff;text-shadow:0 1px 10px #010923}
+.home-feature-copy .button{border:1px solid #7bbefc55;color:white;background:rgba(14,45,106,.52);backdrop-filter:blur(5px)}
+.home-feature.feature-nintendo .planet{box-shadow:inset -45px -15px 50px rgba(0,8,33,.96),inset 12px 6px 21px rgba(255,183,206,.34),0 0 55px #ef627d4f}
+.home-feature.feature-nintendo .planet-glow{background:#f1305f40}
+.home-feature.feature-xbox .planet-glow{background:#38d47c39}
+.home-feature.feature-xbox .planet{box-shadow:inset -45px -15px 50px rgba(0,8,33,.96),inset 12px 6px 21px rgba(145,253,194,.32),0 0 55px #49c77743}
+.home-shelf{margin-top:24px}
+.home-shelf-content.glass-panel{background:rgba(3,15,46,.47);border-color:rgba(112,165,247,.14)}
+/* Cinematic, elevated case carousel, with original user-supplied cover art when available. */
+.library-intro .eyebrow,.library-intro h1{color:var(--platform-glow)}
+.library-intro h1{color:#fff;text-shadow:0 0 27px var(--platform-glow);font-size:45px;font-weight:580}
+.library-tools.glass-panel{background:rgba(4,16,51,.58)}
+.library-display.library-carousel{perspective:1250px;perspective-origin:50% 44%;padding:45px 28px 70px;align-items:center;gap:42px;min-height:480px;scroll-snap-type:x mandatory;overflow-x:auto}
+.library-carousel .library-entry{flex:0 0 185px;width:185px;scroll-snap-align:center;transform:perspective(800px) rotateY(-12deg) translateY(6px);transition:transform .28s cubic-bezier(.2,.75,.3,1),filter .28s}
+.library-carousel .library-entry .game-box{height:268px;transform-style:preserve-3d;box-shadow:13px 20px 25px #0008,inset -4px 0 13px #04101d}
+.library-carousel .library-entry.focused,.library-carousel .library-entry:focus-within{transform:perspective(800px) rotateY(-3deg) translateY(-20px) scale(1.11);z-index:5;filter:drop-shadow(0 0 24px var(--platform-glow))}
+.library-carousel .library-entry.focused .game-box,.library-carousel .library-entry:focus-within .game-box{border-color:var(--platform-edge);box-shadow:0 0 2px 2px var(--platform-glow),0 0 28px #327fe6a0,16px 28px 25px #0009}
+.library-entry .cover-bottom{background:linear-gradient(90deg,#0c213c,#071129)}
+.library-display:not(.library-carousel) .library-entry:focus-within .game-box{border-color:var(--platform-edge);box-shadow:0 0 21px var(--platform-glow)}
+/* Wizard mirrors the immersive console setup concept. */
+.setup-overlay{background:linear-gradient(90deg,rgba(3,9,30,.7),rgba(3,17,49,.28)),linear-gradient(0deg,rgba(1,7,26,.36),transparent 55%)}
+.setup-top{height:80px;min-height:80px}
+.setup-top .orbit-wordmark{letter-spacing:7px}
+.setup-panel.glass-panel{width:min(800px,calc(100vw - 60px));min-height:590px;padding:37px 51px 32px;background:linear-gradient(125deg,rgba(5,18,53,.80),rgba(8,28,68,.75));border-color:rgba(99,178,255,.35);box-shadow:0 30px 120px rgba(1,5,20,.55),inset 0 1px 0 #c5ecff27;backdrop-filter:blur(32px);border-radius:26px}
+.setup-panel h1{font-weight:620;font-size:39px;margin-top:11px;margin-bottom:17px;letter-spacing:-1.7px}
+.setup-panel>p{color:#bdcfea;font-size:15px;line-height:1.72}
+.setup-icon{width:66px;height:66px;border-radius:18px;margin-bottom:24px;background:linear-gradient(130deg,#2e76c63f,#163d9933);box-shadow:inset 0 1px #ffffff21,0 0 30px #2c7ac24c}
+.setup-progress{gap:9px;margin-bottom:27px}
+.progress-step{height:4px}
+.progress-step.active{background:linear-gradient(90deg,#287bd7,#a0e4ff);box-shadow:0 0 14px #4ba4ff8a}
+.setup-scene{right:-160px;top:6%;opacity:.42}
+.setup-actions{padding-top:27px}
+.setup-actions .button{font-size:14px;min-height:48px;padding-inline:24px}
+.setup-callout{font-size:12px;line-height:1.65;background:rgba(34,92,165,.17);color:#c1e1fc}
+.setup-emulators.installer-list{max-height:235px;background:rgba(5,18,50,.35);border:1px solid #4e92dc30;margin-bottom:8px;border-radius:12px}
+.installer-list .installer-row{gap:12px;min-height:60px;padding:10px 13px;border-bottom:1px solid rgba(141,185,255,.15)}
+.installer-row .installer-choice{width:26px;height:26px;border:1px solid rgba(127,193,255,.6);border-radius:6px;flex:0 0 26px;display:grid;place-items:center;color:white;background:rgba(13,44,84,.45)}
+.installer-row.installer-selected .installer-choice{background:#277de6;box-shadow:0 0 9px #3ea6f87a}
+.installer-list .installer-row .emu-icon{width:29px;height:29px;flex:0 0 29px}
+.installer-list .installer-row .installer-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.installer-row .installer-meta small{color:#8eadce;font-size:10px}
+.installer-list .installer-row .button{font-size:10px;padding:7px 10px;min-height:32px}
+.installer-list .installer-row .installer-locate{padding:7px;width:34px}
+.installer-list .installer-row .tag{font-size:10px}
+.setup-install-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;color:#a0bfd7;font-size:11px}
+.setup-install-footer span{display:flex;align-items:center;gap:7px}
+.setup-install-footer .button{font-size:12px;white-space:nowrap}
+.controller-options{gap:13px}
+.controller-option{min-height:65px;border-radius:11px;padding:14px 17px;font-size:13px;background:rgba(20,63,130,.3)}
+.controller-option.chosen{border:1px solid #91d8ff;box-shadow:inset 0 0 17px #488ee437,0 0 14px #2266ca30}
+.controller-detection{margin-top:13px;font-size:12px}
+.download-consent{max-height:85vh;overflow-y:auto;width:min(580px,calc(100vw - 44px))}
+.download-consent-list{max-height:230px;overflow-y:auto;display:grid;gap:8px}
+.download-consent-list>div{border-radius:10px;padding:12px;border:1px solid #4885c838;background:#081e42a8;display:flex;flex-direction:column;gap:5px}
+.download-consent-list strong{color:#f0f8ff;font-size:13px}
+.download-consent-list strong small{color:#8bbff4;font-size:11px;margin-left:5px}
+.download-consent-list>div>span{font-size:12px;color:#c2d7f7;word-break:break-word}
+.download-consent-list>div>small{font-size:10px;color:#9ab8dc;word-break:break-all}
+.modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:20px}
+.download-live{position:fixed;right:26px;bottom:73px;display:flex;align-items:start;gap:14px;z-index:30;background:#09204de8;color:#ddf3ff;border:1px solid #73beff66;border-radius:13px;padding:16px 22px;box-shadow:0 0 28px #2169de55;min-width:300px}
+.download-live>div{display:flex;flex-direction:column;gap:7px;font-size:12px}.download-live span{font-size:11px;color:#b1d5f2}
+/* Responsive, accessible and reduced-motion. */
+@media(max-width:1000px){.home-stage{grid-template-columns:minmax(265px,.8fr) minmax(0,1.1fr)}.home-feature .planet-scene{right:-100px;opacity:.65}.home-feature-copy{left:20px}.library-display.library-carousel{gap:19px}.setup-panel.glass-panel{min-height:520px}}
+@media(max-width:750px){.home-stage{grid-template-columns:1fr}.home-destinations.glass-panel{min-height:0;padding:20px}.home-feature.glass-panel{min-height:240px}.home-feature .planet-scene{right:-190px;top:-110px}.home-feature-copy h2{font-size:32px}.setup-panel.glass-panel{width:calc(100vw - 30px);min-height:520px;padding:25px}.setup-panel h1{font-size:27px}.installer-list .installer-row{flex-wrap:wrap}.installer-list .installer-row .installer-meta{min-width:90px}.setup-install-footer{flex-direction:column;align-items:stretch}.library-display.library-carousel{min-height:350px;padding:35px 16px;gap:15px}.library-carousel .library-entry{flex-basis:158px}.library-carousel .library-entry .game-box{height:228px}}
+@media(prefers-reduced-motion:reduce){.controller-focused{scroll-behavior:auto!important}.planet-scene *{animation:none!important}}
+/* Game details: artwork, metadata, and distinct action column like a console launcher. */
+.details-panel.glass-panel{grid-template-columns:minmax(170px,225px) minmax(240px,1fr) minmax(205px,245px);gap:28px;align-items:start;background:linear-gradient(110deg,rgba(6,15,49,.7),rgba(4,14,41,.35));border-radius:13px;padding:29px 31px}
+.details-panel .details-actions{display:none}
+.details-panel .details-art{filter:drop-shadow(0 0 18px #3777dc66)}
+.details-panel .details-content h2{font-size:27px;line-height:1.25;margin-top:18px}
+.details-panel .details-description{color:#b9cde6;max-width:410px}
+.details-panel .game-facts{gap:16px}
+.details-quick-actions{display:flex;flex-direction:column;gap:6px;min-width:0}
+.details-quick-actions .eyebrow{margin-bottom:8px;font-size:10px}
+.details-quick-actions .quick-action{display:flex;gap:11px;align-items:center;text-align:left;border:1px solid rgba(113,180,239,.08);background:linear-gradient(100deg,rgba(30,70,126,.42),rgba(15,44,101,.23));border-radius:8px;min-height:42px;padding:10px 11px;font-size:12px;color:#e6f4ff}
+.details-quick-actions .quick-action>svg:last-child{margin-left:auto;opacity:.35}
+.details-quick-actions .quick-action.action-play{background:linear-gradient(100deg,rgba(42,119,204,.75),rgba(43,98,188,.40));border-color:#81ceff66}
+.details-quick-actions .quick-action.action-mods{border-color:#58b9ff99;box-shadow:inset 0 0 14px rgba(20,100,255,.2);color:white}
+.details-quick-actions .quick-action:hover{background:rgba(48,120,211,.47);border-color:#72beff}
+@media(max-width:1050px){.details-panel.glass-panel{grid-template-columns:minmax(150px,215px) 1fr}.details-quick-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr)}}
+@media(max-width:650px){.details-panel.glass-panel{display:flex;flex-direction:column;align-items:stretch}.details-quick-actions{display:flex}.details-panel .details-art{align-self:center}.details-panel .details-art .game-box{max-height:240px}}

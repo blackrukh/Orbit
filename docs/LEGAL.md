@@ -11,7 +11,7 @@
 
 ## Third-party emulators and tools
 
-Dolphin, Cemu, Xenia and Xenia Canary, XeniOS, PCSX2, RPCS3, shadPS4, and independent native-game conversion tools are developed and maintained by their respective communities. **Orbit is not affiliated with, endorsed by, or officially supported by any of them.** Visit the projects' official distribution channels to review requirements, compatibility and licenses. Each project's copyright and license remain its own.
+Dolphin, Cemu, Xenia and Xenia Canary, XeniOS, PCSX2, RPCS3, shadPS4, and independent native-game conversion tools are developed and maintained by their respective communities. **Orbit is not affiliated with, endorsed by, or officially supported by any of them.** Orbit can, with the user's explicit approval, download select emulator application packages directly from these projects' official distribution channels; it does not bundle or redistribute their binaries with Orbit itself. Some archives are saved for manual installation. Each project's copyright, license and installation requirements remain its own. Check license conditions before downloading or using the software.
 
 ## Nintendo, Sony and Microsoft
 
@@ -23,7 +23,7 @@ Users are responsible for choosing trusted mod sources and inspecting files. Mod
 
 ## Privacy
 
-Orbit is designed for offline-first operation. The initial release saves settings, game paths, and diagnostic information locally. It does not automatically upload diagnostic reports or game data. Future online metadata, search or update integrations will require clear source disclosure and user controls.
+Orbit is designed for offline-first operation. The development release saves settings, game paths, and diagnostic information locally. It does not automatically upload diagnostic reports or game data. Optional official emulator downloads use an internet connection only after approval. Future online metadata, search or update integrations will require clear source disclosure and user controls.
 
 ## Disclaimer
 
