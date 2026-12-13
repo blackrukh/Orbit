@@ -1,3 +1,11 @@
+## [0.4.0] — Controller shell preview (unreleased)
+- Redesigned Home and Library around large, horizontally navigable console shelves.
+- Right stick scrolls download approvals, long setup content, and game shelves.
+- First-launch fullscreen with persisted Fullscreen / Borderless fullscreen / Windowed settings.
+- Improved first-run setup guidance and optional emulator installation stage.
+- Kept emulator/game features and existing local data intact.
+- **Known limitation:** external emulators still render in their own operating-system windows. A true in-game Orbit overlay and session handoff requires native integration and remains unimplemented. Do not advertise same-window play yet.
+
 ## [0.3.0] — unreleased (development)
 
 - Added controller-navigable Orbit Update Center with signed Windows release discovery, confirmation and in-app NSIS installation (requires repository signing setup; v0.3.0 is installed manually once).

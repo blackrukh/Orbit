@@ -21,6 +21,24 @@ const scope=():HTMLElement=>document.querySelector<HTMLElement>('.modal-backdrop
   document.querySelector<HTMLElement>('.setup-overlay .setup-panel') ??
   document.querySelector<HTMLElement>('.orbit-app') ?? document.body;
 const options=():HTMLElement[]=>[...scope().querySelectorAll<HTMLElement>(focusable)].filter(visible);
+// Right stick pans console shelves and scrolls native UI lists without requiring a mouse.
+// When a modal is visible, its declared scroll region always gets priority.
+function panViewport(x:number,y:number){
+  const deadzone=0.22;
+  const dx=Math.abs(x)>deadzone ? Math.sign(x)*(Math.abs(x)-deadzone)/(1-deadzone) : 0;
+  const dy=Math.abs(y)>deadzone ? Math.sign(y)*(Math.abs(y)-deadzone)/(1-deadzone) : 0;
+  if(!dx&&!dy)return;
+  const region=scope();
+  const active=selected();
+  const target=(region.querySelector<HTMLElement>('[data-controller-scroll="priority"]') ??
+    active?.closest<HTMLElement>('[data-controller-scroll]') ??
+    region.querySelector<HTMLElement>('[data-controller-scroll]') ??
+    [...region.querySelectorAll<HTMLElement>('*')].find(el=>el.scrollHeight>el.clientHeight+8 && getComputedStyle(el).overflowY!=='visible') ??
+    region) as HTMLElement;
+  const speed=23;
+  target.scrollBy({left:dx*speed,top:dy*speed,behavior:'instant'});
+}
+
 const selected=()=>document.activeElement instanceof HTMLElement?document.activeElement:null;
 function markFocus(el:HTMLElement){
   document.querySelectorAll('.controller-focused').forEach(item=>item.classList.remove('controller-focused'));
@@ -44,14 +62,17 @@ function navigate(dir:Direction) {
     active.selectedIndex=(active.selectedIndex+delta+active.options.length)%active.options.length;
     active.dispatchEvent(new Event('change',{bubbles:true}));return;
   }
+  // Keep left/right movements inside a console shelf where possible.
   const r=active.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;
   const horizontal=dir==='left'||dir==='right';const sign=(dir==='left'||dir==='up')?-1:1;
   let best:HTMLElement|null=null, score=Infinity;
+  const activeLane=active.closest('[data-nav-lane]');
   for(const el of items){if(el===active)continue;const b=el.getBoundingClientRect();const dx=b.left+b.width/2-x,dy=b.top+b.height/2-y;
     const primary=(horizontal?dx:dy)*sign,secondary=Math.abs(horizontal?dy:dx);
     if(primary<3)continue;
     // Prefer movement in the requested axis, allowing diagonal jumps across rows.
-    const weight=primary+secondary*1.6+Math.max(0,secondary-primary)*0.4;
+    const lanePenalty=horizontal && activeLane && el.closest('[data-nav-lane]')!==activeLane ? 1500 : 0;
+    const weight=primary+secondary*1.6+Math.max(0,secondary-primary)*0.4+lanePenalty;
     if(weight<score){score=weight;best=el;}
   }
   if(!best){
@@ -108,6 +129,9 @@ export function useControllerNavigation(actions:NavigationActions){
       if(pad){
         const held=(i:number)=>Boolean(pad.buttons[i]?.pressed);
         const axisX=pad.axes[0]??0,axisY=pad.axes[1]??0;
+        // Gamepad standard mapping: 2/3 are the right-stick axes on DualSense and Xbox.
+        // Continuous analog scrolling works for approval dialogs and long setup lists.
+        panViewport(pad.axes[2]??0,pad.axes[3]??0);
         action('up',held(12)||axisY<-0.55,time,true,()=>navigate('up'));
         action('down',held(13)||axisY>0.55,time,true,()=>navigate('down'));
         action('left',held(14)||axisX<-0.55,time,true,()=>navigate('left'));

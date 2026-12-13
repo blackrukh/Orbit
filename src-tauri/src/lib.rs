@@ -66,6 +66,7 @@ struct AppData {
     controller: String,
     theme: String,
     background_mode: String,
+    display_mode: String,
     selected_consoles: Vec<String>,
     games: Vec<Game>,
     emulators: Vec<Emulator>,
@@ -76,7 +77,7 @@ impl Default for AppData {
     fn default() -> Self {
         Self { setup_completed: false, root: default_root().to_string_lossy().to_string(),
             controller: "DualSense (PS5)".into(), theme: "Orbit Dark".into(),
-            background_mode: "Game artwork".into(),
+            background_mode: "Game artwork".into(), display_mode: "fullscreen".into(),
             selected_consoles: vec!["Wii", "Wii U", "Switch", "Xbox 360", "PS2", "PS3", "PS4"].into_iter().map(str::to_owned).collect(),
             games: vec![], emulators: emulator_defaults(), mods: vec![], diagnostics: vec![] }
     }
@@ -349,11 +350,15 @@ fn assign_emulator(game_id:String,emulator_id:String,s:State<'_,Shared>)->Result
     Ok(store.data.clone())
 }
 #[tauri::command]
-fn update_preferences(theme:Option<String>,controller:Option<String>,background_mode:Option<String>,s:State<'_,Shared>)->Result<AppData,String>{
+fn update_preferences(theme:Option<String>,controller:Option<String>,background_mode:Option<String>,display_mode:Option<String>,s:State<'_,Shared>)->Result<AppData,String>{
     let mut store=lock(&s)?;
     if let Some(v)=theme {store.data.theme=v;}
     if let Some(v)=controller {store.data.controller=v;}
     if let Some(v)=background_mode {store.data.background_mode=v;}
+    if let Some(v)=display_mode {
+        if !["fullscreen","borderless","windowed"].contains(&v.as_str()) { return Err("Invalid display mode".into()); }
+        store.data.display_mode=v;
+    }
     store.save()?;
     Ok(store.data.clone())
 }
