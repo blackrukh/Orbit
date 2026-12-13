@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import type { Game, Emulator, OrbitData, DownloadProgress } from './types';
 import { familyOf, formatDate, formatTime } from './types';
-import './console-shell.css';
 import { TOP_LEVEL_TABS, LIBRARY_CATEGORIES } from './console-navigation-order';
 
 export type ConsolePage = 'home'|'library'|'details'|'mods'|'emulators'|'downloads'|'settings'|'stats'|'diagnostics';
