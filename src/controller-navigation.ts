@@ -18,6 +18,7 @@ const visible=(el:HTMLElement)=> {
   return box.width>2 && box.height>2 && css.visibility!=='hidden' && css.display!=='none' && !el.closest('[aria-hidden="true"]');
 };
 const scope=():HTMLElement=>document.querySelector<HTMLElement>('.modal-backdrop .modal') ??
+  document.querySelector<HTMLElement>('.cs-quick-backdrop .cs-quick-menu') ??
   document.querySelector<HTMLElement>('.setup-overlay .setup-panel') ??
   document.querySelector<HTMLElement>('.orbit-app') ?? document.body;
 const options=():HTMLElement[]=>[...scope().querySelectorAll<HTMLElement>(focusable)].filter(visible);

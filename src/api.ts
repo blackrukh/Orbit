@@ -15,7 +15,7 @@ export const previewData: OrbitData = {
   controller: 'DualSense (PS5)', theme: 'Orbit Dark', backgroundMode: 'Game artwork', displayMode: 'fullscreen',
   selectedConsoles: ['Wii', 'Wii U', 'Switch', 'Xbox 360', 'PS2', 'PS3', 'PS4'],
   games: samples.map(([title, console, id], i): Game => ({
-    id, title, console, path: `/preview/${id}`, artworkPath: null, favorite: i === 0,
+    id, title, console, path: `/preview/${id}`, artworkPath: `/orbit-art/preview-${i+1}.webp`, favorite: i === 0,
     playtimeSeconds: i * 4352, lastPlayed: i < 3 ? new Date(Date.now() - i * 86400000).toISOString() : null,
     emulatorId: null, manuallyAdded: false
   })),

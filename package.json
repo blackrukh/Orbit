@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run check:boot-hooks && npm run smoke:boot && tsc --noEmit && vite build",
+    "build": "npm run check:boot-hooks && npm run smoke:boot && npm run test:console && tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "test:console": "tsx tools/test-console-order.mts",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
     "check:boot-hooks": "node tools/check-boot-hook-order.mjs",

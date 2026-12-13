@@ -13,19 +13,23 @@ import { allConsoles, consoles, families, familyOf, formatDate, formatTime } fro
 import type { Console, Emulator, Family, Game, OrbitData } from './types';
 import { choosePath, isDesktop, native, openWebsite, snapshot } from './api';
 import { useControllerNavigation } from './controller-navigation';
+import ConsoleShell, { SHELL_CATEGORIES, SHELL_TABS } from './ConsoleShell';
+import type { ConsoleCategory, ConsolePage } from './ConsoleShell';
+import { cycle } from './console-navigation-order';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
 import type { EmulatorRelease, DownloadProgress } from './types';
 import manifest from '../package.json';
 
-type Page = 'home' | 'library' | 'details' | 'mods' | 'emulators' | 'settings' | 'stats' | 'diagnostics';
+type Page = ConsolePage;
 type LibraryLayout = 'carousel' | 'grid' | 'list';
 type Toast = { message: string; kind: 'success' | 'error' | 'info' } | null;
 type OrbitUpdateStatus = { configured:boolean; available:boolean; currentVersion:string; version:string|null; notes:string|null };
 type OrbitUpdateProgress = { downloaded:number; total:number|null; phase:string };
 type SetupStage = 'welcome' | 'storage' | 'platforms' | 'emulators' | 'controller' | 'appearance' | 'complete';
-const stages: SetupStage[] = ['welcome', 'storage', 'platforms', 'emulators', 'controller', 'appearance', 'complete'];
+const stages: SetupStage[] = ['welcome', 'storage', 'platforms', 'controller', 'appearance', 'emulators', 'complete'];
 const stageTitles:Record<SetupStage,string>={welcome:'Welcome',storage:'Storage',platforms:'Systems',emulators:'Emulators',controller:'Controller',appearance:'Theme',complete:'Ready'};
+const setupPhase=(stage:SetupStage)=>stage==='welcome'?0:stage==='emulators'?2:stage==='complete'?3:1;
 const displayOptions=[['fullscreen','Fullscreen (recommended)'],['borderless','Borderless fullscreen'],['windowed','Windowed']] as const;
 
 const platformThemes: Record<Family, { subtitle: string; style: string; description: string }> = {
@@ -73,6 +77,7 @@ function EmptyState({ icon: Icon = FolderOpen, title, description, action, onAct
 export default function App() {
   const [data, setData] = useState<OrbitData | null>(null);
   const [page, setPage] = useState<Page>('home');
+  const [consoleCategory, setConsoleCategory] = useState<ConsoleCategory>('All Games');
   const [family, setFamily] = useState<Family>('PlayStation');
   const [hoverFamily, setHoverFamily] = useState<Family>('Nintendo');
   const [layout, setLayout] = useState<LibraryLayout>('carousel');
@@ -219,7 +224,7 @@ export default function App() {
   }, [data?.games]);
 
   const openFamily = useCallback((next: Family) => {
-    setFamily(next); setFilter('All consoles'); setSearch(''); setPage('library');
+    setFamily(next); setConsoleCategory(next); setFilter('All consoles'); setSearch(''); setPage('library');
     const first = data?.games.filter(g => familyOf(g.console) === next).sort((a, b) => a.title.localeCompare(b.title))[0];
     setSelected(first?.id ?? ''); setShowMenu(false);
   }, [data]);
@@ -249,10 +254,15 @@ export default function App() {
   const openMods = useCallback((game: Game) => { setSelected(game.id); setModTab('installed'); setPage('mods'); }, []);
 
   const goBack = useCallback(() => {
+    // A real confirmation dialog takes precedence over the shell's menus.
     if (orbitUpdateApproval) { setOrbitUpdateApproval(false); return; }
     if (showInstallApproval) { setShowInstallApproval(null); return; }
     if (showAddGame) { setShowAddGame(false); return; }
     if (showAddEmulator) { setShowAddEmulator(false); return; }
+    if(document.querySelector('.cs-quick-backdrop')) { window.dispatchEvent(new Event('orbit:console-back')); return; }
+    if(page==='settings' && document.querySelector('.cs-settings-page[data-section]:not([data-section="main"])')) {
+      window.dispatchEvent(new Event('orbit:console-back')); return;
+    }
     if (!data?.setupCompleted || setupPreview) {
       const index=stages.indexOf(setup);
       if(index>0)setSetup(stages[index-1]);
@@ -261,27 +271,28 @@ export default function App() {
     }
     if (page === 'mods') { setPage('details'); return; }
     if (page === 'details') { setPage('library'); return; }
-    if (page === 'library') { setPage('home'); return; }
+    if (page === 'library') { if(consoleCategory!=='All Games'){setConsoleCategory('All Games');setSelected('')}else setPage('home'); return; }
     setPage('home');
-  }, [page, showAddGame, showAddEmulator, data?.setupCompleted, setupPreview, setup, showInstallApproval, orbitUpdateApproval]);
+  }, [page, showAddGame, showAddEmulator, data?.setupCompleted, setupPreview, setup, showInstallApproval, orbitUpdateApproval, consoleCategory]);
   useControllerNavigation({
-    key: `${(!data?.setupCompleted || setupPreview)? `setup-${setup}`:page}-${showAddGame}-${showAddEmulator}-${!!showInstallApproval}-${orbitUpdateApproval}`,
+    key: `${(!data?.setupCompleted || setupPreview)? `setup-${setup}`:page}-${consoleCategory}-${showAddGame}-${showAddEmulator}-${!!showInstallApproval}-${orbitUpdateApproval}`,
     onBack: goBack,
     onController: setGamepad,
     onShoulder: (delta) => {
-      if (!data?.setupCompleted || setupPreview) return;
+      if (!data?.setupCompleted || setupPreview || showInstallApproval || orbitUpdateApproval || showAddGame || showAddEmulator || document.querySelector('.cs-quick-backdrop')) return;
       if (page === 'library') {
-        const i=families.indexOf(family);openFamily(families[(i+delta+families.length)%families.length]);
-      } else if (!['details','mods'].includes(page)) {
-        const pages:Page[]=['home','emulators','stats','settings'];
-        setPage(pages[(Math.max(0,pages.indexOf(page))+delta+pages.length)%pages.length]);
+        setConsoleCategory(current => {
+          return cycle(SHELL_CATEGORIES,current,delta);
+        });
+      } else {
+        setPage(cycle(SHELL_TABS, SHELL_TABS.includes(page)?page:'home',delta));
       }
     },
     onOptions: () => {
-      if (!data?.setupCompleted || setupPreview) return;
+      if (!data?.setupCompleted || setupPreview || showInstallApproval || orbitUpdateApproval || document.querySelector('.cs-quick-backdrop')) return;
       if(page==='library'){
         const id=(document.activeElement as HTMLElement)?.closest('[data-game-id]')?.getAttribute('data-game-id') ?? selected;
-        const game=libraryGames.find(g=>g.id===id);
+        const game=data?.games.find(g=>g.id===id);
         if(game)showDetails(game);
       } else if(page==='home')setPage('settings');
     }
@@ -455,12 +466,40 @@ export default function App() {
     void perform('rename_game', () => native<OrbitData>('rename_game', { gameId: game.id, title }), setData);
   };
 
+  // Reference-screen mode lives alongside the previous UI until visual QA is complete.
+  // Both use the same Rust store, download approval, signed updater and game commands.
+  if (!showSetup) return <div className={`orbit-app orbit-reference-app view-${page}`}>
+    <ConsoleShell
+      data={data} page={page} category={consoleCategory} onPage={setPage}
+      onCategory={c => {setConsoleCategory(c); if(c==='PlayStation'||c==='Xbox'||c==='Nintendo')setFamily(c); setSelected('');}}
+      selectedId={selected} onSelectId={setSelected} artwork={artwork} gamepad={gamepad} now={now}
+      busy={busy} downloading={downloading} progress={downloadProgress}
+      update={orbitUpdate} updateChecking={orbitUpdateChecking} updateError={orbitUpdateError}
+      onCheckUpdate={()=>void checkOrbitAgain()} onInstallUpdate={()=>setOrbitUpdateApproval(true)}
+      onAddGame={()=>setShowAddGame(true)} onAddEmulator={()=>setShowAddEmulator(true)} onScan={refresh}
+      onPlay={launch} onDetails={showDetails} onMods={openMods} onImportMod={importMod} onRename={renameGame} onRemove={removeGame} onFavorite={toggleFavorite} onArt={chooseArtwork}
+      onAssign={(game,emulatorId)=>{if(emulatorId)void perform('assign_emulator',()=>native<OrbitData>('assign_emulator',{gameId:game.id,emulatorId}),setData)}}
+      onInstallEmulator={emulator=>void requestDownloads([emulator])} onConfigureEmulator={configuration}
+      onFinishEmulator={completeExisting} onPreference={updatePreference}
+      onSetupPreview={()=>{setSetup('welcome');setSetupPreview(true)}}
+      onDiagnostics={()=>setPage('diagnostics')} onHealth={checkHealth} onExport={exportReport}
+    />
+    {orbitUpdateApproval&&orbitUpdate?.version&&<div className="modal-backdrop" role="presentation"><section className="modal glass-panel update-approval" role="dialog" aria-modal="true" aria-label="Approve Orbit update"><div className="setup-icon"><RefreshCw size={28}/></div><span className="eyebrow">OFFICIAL SIGNED RELEASE</span><h2>Update Orbit to v{orbitUpdate.version}?</h2><p>Orbit will download the publisher-signed Windows installer, verify its signature and close the launcher to install. Finish any running game before continuing. Your local game library will stay in place.</p><div className="modal-actions"><button className="button button-ghost" onClick={()=>setOrbitUpdateApproval(false)}>Later</button><button className="button button-primary" data-nav-default="true" onClick={()=>void installOrbitUpdate()}><ShieldCheck size={18}/> Update now</button></div></section></div>}
+    {showInstallApproval && <div className="modal-backdrop" role="presentation"><section className="modal glass-panel download-consent" role="dialog" aria-modal="true" aria-label="Approve emulator downloads"><div className="setup-icon"><Download size={28}/></div><span className="eyebrow">OFFICIAL EMULATOR PACKAGES</span><h2>Approve downloads</h2><p>Orbit will download these emulator builds directly from their official GitHub Releases into your selected Orbit folder. This requires an internet connection.</p><div className="download-consent-list" data-controller-scroll="priority" aria-label="Packages to install">{showInstallApproval.map(r=><div key={r.emulatorId} tabIndex={0} aria-label={`${r.emulatorId} ${r.version}`}><strong>{r.emulatorId.toUpperCase()} <small>{r.version}</small></strong><span>{r.assetName} · {r.bytes?(r.bytes/1048576).toFixed(1)+' MB':'size unknown'}</span><small>{r.autoExtract?'ZIP / 7z · unpacked automatically':'Package · manual install may be needed'} · {r.sha256?'SHA-256 published by upstream':'No upstream checksum provided'}</small><small>Publisher: {r.source}</small></div>)}</div><div className="setup-callout"><ShieldCheck size={18}/> No emulator is downloaded without approval. Orbit never downloads copyrighted games, system firmware or BIOS.</div><div className="modal-actions"><button className="button button-ghost" onClick={()=>setShowInstallApproval(null)}>Cancel</button><button className="button button-primary" data-nav-default="true" onClick={()=>void approveDownloads()}><Download size={17}/> Download {showInstallApproval.every(r=>r.bytes>0)?(showInstallApproval.reduce((n,r)=>n+r.bytes,0)/1048576).toFixed(0)+' MB':'selected'}</button></div></section></div>}
+    {showAddGame && <div className="modal-backdrop" onMouseDown={() => setShowAddGame(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add game"><button className="modal-close" onClick={() => setShowAddGame(false)}><X size={20}/></button><div className="setup-icon"><Plus size={26}/></div><span className="eyebrow">EXPAND YOUR UNIVERSE</span><h2>Add a game</h2><p>Import a game file or installed native app that you already own. The original stays in place.</p><label className="field-label">Console<select value={addGameConsole} onChange={e => setAddGameConsole(e.target.value as Console)}>{allConsoles.map(c => <option key={c}>{c}</option>)}</select></label><button className="button button-primary full-width" disabled={busy} onClick={() => void addGame(addGameConsole)}><Upload size={18}/> Choose game file</button><div className="modal-note"><Info size={16}/> For folder-format games (such as PS3), put your game inside the appropriate Orbit folder and use Scan Library. The game is not downloaded or copied.</div></section></div>}
+    {showAddEmulator && <div className="modal-backdrop" onMouseDown={() => setShowAddEmulator(false)}><section className="modal glass-panel" onMouseDown={(e: { stopPropagation(): void }) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add custom emulator"><button className="modal-close" onClick={() => setShowAddEmulator(false)}><X size={20}/></button><div className="setup-icon"><Cpu size={26}/></div><span className="eyebrow">BUILD YOUR OWN CONNECTION</span><h2>Add custom emulator</h2><p>Select a trusted application and configure how it opens your game files.</p><label className="field-label">Display name<input value={customName} onChange={e => setCustomName(e.target.value)} placeholder="My Emulator" /></label><label className="field-label">Console<select value={customConsole} onChange={e => setCustomConsole(e.target.value as Console)}>{allConsoles.map(c => <option key={c}>{c}</option>)}</select></label><label className="field-label">Executable<button className="path-box compact" onClick={() => void perform('choose_emulator', () => choosePath(), path => { if (path) setCustomExecutable(path); })}><FolderOpen size={17}/><span>{customExecutable || 'Choose executable...'}</span></button></label><label className="field-label">Launch arguments<input value={customArgs} onChange={e => setCustomArgs(e.target.value)} placeholder="{game}" /></label><div className="modal-note"><ShieldCheck size={16}/> Commands are executed directly, without a shell. Only connect programs you trust.</div><button className="button button-primary full-width" disabled={!customName.trim() || !customExecutable || busy} onClick={addCustomEmulator}><Plus size={17}/> Add to Orbit</button></section></div>}
+    {downloading && <div className="download-live" role="status"><LoaderCircle size={19} className="spin"/><div><strong>Downloading emulator packages</strong>{Object.values(downloadProgress).filter(p=>p.phase==='downloading'||p.phase==='extracting').map(p=><span key={p.emulatorId}>{p.emulatorId} · {p.phase} {p.total?Math.round(100*p.received/p.total)+'%':''}</span>)}</div></div>}
+    {toast && <div className={`toast toast-${toast.kind}`} role="status">{toast.kind === 'error' ? <AlertCircle size={19}/> : toast.kind === 'success' ? <CheckCircle2 size={19}/> : <Info size={19}/>}<span>{toast.message}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={16}/></button></div>}
+  </div>;
+
   return <div className={`orbit-app ${data.theme === 'Aurora' ? 'theme-aurora' : data.theme === 'Solar Blue' ? 'theme-solar' : ''} ${(!data.setupCompleted || setupPreview) ? 'in-setup' : `view-${page}`} ${page==='library' ? `accent-${family.toLowerCase()}` : page==='home'? `accent-${hoverFamily.toLowerCase()}` : ''}`}>
     <div className="cosmic-background"><div className="aero-aurora"/><div className="aero-caustics"/><div className="space-haze"/><div className="starfield far"/><div className="starfield near"/><div className="atmosphere" />{selectedGame && artwork[selectedGame.id] && data.backgroundMode === 'Game artwork' && ['library','details','mods'].includes(page) && <div className="dynamic-game-background" style={{ backgroundImage: `url(${artwork[selectedGame.id]})` }} />}</div>
     {showSetup ? <div className="setup-overlay">
       <header className="setup-top"><Logo/><span className="eyebrow">FIRST-RUN CONFIGURATION</span><span className="step-count">{stages.indexOf(setup) + 1} / {stages.length}</span></header>
       <div className="setup-scene"><Planet minimal /></div>
-      <section className="setup-panel glass-panel">
+      <section className="setup-panel glass-panel" data-setup-stage={setup} data-controller-scroll="priority">
+        <div className="cs-setup-brand"><span>Orbit</span><b>✦</b></div>
+        <div className="cs-setup-foursteps" aria-label="Setup phases">{(['Welcome','Essentials','Emulators','Finish'] as const).map((name,i)=><div key={name} className={i<=setupPhase(setup)?'reached':''}><span/><small>{name}</small></div>)}</div>
         <div className="setup-progress" aria-label={`Setup step ${stages.indexOf(setup)+1} of ${stages.length}`}>{stages.map(stage => <div key={stage} title={stageTitles[stage]} className={`progress-step ${stages.indexOf(stage) <= stages.indexOf(setup) ? 'active' : ''}`}/>)}</div><div className="setup-step-label"><span>STEP {stages.indexOf(setup)+1} / {stages.length}</span><strong>{stageTitles[setup]}</strong></div>
         {setup === 'welcome' && <><div className="setup-icon"><Rocket size={29}/></div><span className="eyebrow">A NEW UNIVERSE AWAITS</span><h1>Welcome to <em>Orbit.</em></h1><p>Your games, emulators, and customizations — together in one beautifully connected space. Let's prepare your launchpad.</p><div className="setup-callout"><Sparkles size={19}/> Everything is stored locally. Orbit does not include games, BIOS, or firmware.</div></>}
         {setup === 'storage' && <><div className="setup-icon"><HardDrive size={29}/></div><span className="eyebrow">YOUR OWN LITTLE UNIVERSE</span><h1>Choose your game folder.</h1><p>Orbit has suggested a default location. You can keep it and continue, or browse to a different folder. Orbit will organize your Nintendo, PlayStation, and Xbox games into individual console folders here.</p><div className="path-box"><Folder size={19}/><span title={setupRoot}>{setupRoot || 'No folder selected'}</span><button className="icon-button" aria-label="Browse folders" onClick={() => void perform('choose_root', () => choosePath(true), path => { if (path) setSetupRoot(path); })}><FolderOpen size={20}/></button></div><div className="setup-callout"><Info size={18}/> You can move or back up this data folder. Some emulator apps will still use system-specific directories.</div></>}
