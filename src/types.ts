@@ -43,6 +43,7 @@ export interface OrbitData {
   controller: string;
   theme: string;
   backgroundMode: string;
+  displayMode: 'fullscreen' | 'borderless' | 'windowed';
   selectedConsoles: string[];
   games: Game[];
   emulators: Emulator[];
