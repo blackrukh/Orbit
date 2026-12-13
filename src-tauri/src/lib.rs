@@ -1,6 +1,6 @@
-mod emulator_download;
 //! Orbit's local-first desktop backend. No remote code execution, no shell interpolation,
 //! no game/firmware downloads. User-chosen paths are passed to native child processes.
+mod emulator_download;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, fs, io::Write, path::{Path, PathBuf}, process::Command, sync::Mutex, time::Instant};

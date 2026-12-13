@@ -174,6 +174,9 @@ fn extract_zip(archive:&Path,destination:&Path)->Result<(),String>{
 pub fn install(app:&AppHandle,id:&str,root:&Path,approved_version:&str,approved_asset:&str)->Result<InstallResult,String>{
     if !root.is_absolute(){return Err("Choose an absolute Orbit storage folder first".into());}
     let (release,asset)=fetch_asset(id)?;
+    // Record the advertised size independently: the release metadata is moved into
+    // InstallResult inside the closure, but failure reporting still needs this value.
+    let release_bytes=release.bytes;
     // Reject changing releases between consent and download (a feed can update at any time).
     if release.version!=approved_version || release.asset_name!=approved_asset {
         return Err("The publisher's latest release changed after you approved it. Review the new package before continuing.".into());
@@ -226,7 +229,7 @@ pub fn install(app:&AppHandle,id:&str,root:&Path,approved_version:&str,approved_
         emit(app,id,received,release.bytes,"finished");
         Ok(InstallResult{release,package_path:target.to_string_lossy().into_owned(),executable,downloaded_sha256:calculated})
     })();
-    if result.is_err(){let _=fs::remove_file(&part);emit(app,id,0,release.bytes,"failed");}
+    if result.is_err(){let _=fs::remove_file(&part);emit(app,id,0,release_bytes,"failed");}
     result
 }
 
