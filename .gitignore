@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision

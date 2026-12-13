@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a reproducible Orbit issue (please remove private data)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Orbit is early alpha. Please **do not** upload game images, firmware, BIOS, encryption keys or account details.
+        Review any diagnostic report before sharing it. Reproductions using filenames or fictional sample data are preferred.
+  - type: input
+    id: version
+    attributes:
+      label: Orbit version
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS Apple Silicon
+        - macOS Intel
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Describe how to reproduce the bug without proprietary files.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and error code
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Privacy checklist
+      options:
+        - label: I removed private paths, credentials and copyrighted game/firmware files from this report.
+          required: true
