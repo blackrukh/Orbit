@@ -21,6 +21,7 @@ export interface Emulator {
   args: string[];
   website: string;
   custom: boolean;
+  downloadedPackage?: string | null;
 }
 export interface ModEntry {
   id: string;
@@ -65,3 +66,19 @@ export const formatTime = (total: number): string => {
 export const formatDate = (date: string | null): string => date
   ? new Date(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
   : 'Never';
+
+export interface EmulatorRelease {
+  emulatorId: string;
+  version: string;
+  source: string;
+  assetName: string;
+  bytes: number;
+  autoExtract: boolean;
+  sha256: string | null;
+}
+export interface DownloadProgress {
+  emulatorId: string;
+  received: number;
+  total: number;
+  phase: 'downloading' | 'downloaded' | 'extracting' | 'finished' | 'failed';
+}

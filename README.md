@@ -10,7 +10,7 @@ A space-inspired, controller-friendly desktop frontend for your legally obtained
 
 **Windows · macOS (Apple Silicon) · Local-first · In development**
 
-![Status](https://img.shields.io/badge/status-early%20alpha-5c9fff) ![Version](https://img.shields.io/badge/version-0.1.0-78b7fa) ![Framework](https://img.shields.io/badge/Tauri-2-4bb9ba)
+![Status](https://img.shields.io/badge/status-early%20alpha-5c9fff) ![Version](https://img.shields.io/badge/version-0.2.0--alpha-78b7fa) ![Framework](https://img.shields.io/badge/Tauri-2-4bb9ba)
 
 </div>
 
@@ -25,15 +25,15 @@ The original project takes design inspiration from console interfaces, XOrA, and
 
 ![Orbit visual design concept](docs/design-concept.png)
 
-*Visual design concept approved during planning — not a screenshot of the current v0.1 desktop build.*
+*Visual design concept approved during planning — not a screenshot of the current alpha desktop build.*
 
 ## Feature status
 
-Orbit is being built in milestones. This table distinguishes what **v0.1 source currently implements** from what is **planned**. **Do not interpret planned items as working.**
+Orbit is being built in milestones. This table distinguishes what the **v0.2 development branch implements** from what is **planned**. **Do not interpret planned items as working.**
 
-| Feature | Status in v0.1.0 |
+| Feature | Status in the v0.2 development source |
 | --- | --- |
-| Animated, space-themed Home with Nintendo / PlayStation / Xbox | ✅ Implemented |
+| More cinematic XMB-inspired space scene; Nintendo red, PlayStation blue, Xbox green | ✅ New visual pass; aesthetic needs testing and refinement |
 | Browserable game libraries, carousel / grid / list | ✅ Implemented |
 | First-run wizard: folder, platforms, controller, theme | ✅ Implemented |
 | Game scanning of supported files and common PS3 folder layouts | ✅ Initial implementation |
@@ -44,8 +44,8 @@ Orbit is being built in milestones. This table distinguishes what **v0.1 source 
 | Direct process launching, exit monitoring and playtime | ✅ Initial implementation; varies by backend |
 | Diagnostics, path health check and sanitized report export | ✅ Implemented |
 | Local mod-package import and inventory | ✅ Implemented; **not deployed/activated** |
-| Keyboard navigation and webview Gamepad API input | 🧪 Early-stage; native SDL3 adapter planned |
-| Automatic emulator downloads and installation | ⏳ Planned; currently links to official sites |
+| Controller-first spatial focus across wizard, Home, libraries, settings and dialogs | 🧪 Implemented using Gamepad API; requires real-device testing |
+| Built-in official emulator package downloads | 🧪 Opt-in, official upstream feeds; ZIP auto-extraction, other packages saved for manual setup; see below |
 | Mod catalogue search, installation, updates, conflicts and presets | ⏳ Planned |
 | Signed Orbit auto-updater / emulator update notifications | ⏳ Planned; release signing/feed not configured |
 | Automated save backups and cross-device save sync | ⏳ Planned |
@@ -75,7 +75,7 @@ There are **three top-level categories**. Individual consoles live inside these 
 - Windows WebView2 runtime (typically present on current Windows installations).
 - A controller is optional. Orbit can be used with mouse and keyboard.
 
-The initial release is **source-only**. Prebuilt installers have not yet been published or validated. Mac app signing and notarization are also not configured. **Source files were statically checked in the authoring environment, but npm dependencies and Rust were unavailable for a complete local compile. The first CI run and hands-on testing may reveal issues.**
+Current builds are **unsigned development artifacts**, not a production release. Mac notarization is not configured. Mac app signing and notarization are also not configured. **The previous v0.1 branch passed Windows and macOS CI. New v0.2 changes have not yet been compiled or tested on real hardware.**
 
 ### For developers
 
@@ -118,7 +118,7 @@ Orbit's first launch wizard walks through:
 1. Welcome and local-only/legal notice.
 2. Choose an absolute path for the Orbit data directory.
 3. Choose the console formats to scan.
-4. Review emulator detection; connect executables in **Emulator Manager** if missing.
+4. Select your emulators to download within Orbit; approve official release packages or link installations you already have. Some archive formats still require manual extraction.
 5. Choose your controller prompt style (DualSense is the default).
 6. Choose a visual theme and enter Orbit.
 
@@ -133,11 +133,28 @@ To complete setup on the desktop build, the chosen data folder must be writable.
 - **Esc / Circle** navigates back.
 - In **Emulator Manager**, locate existing emulator executables. Custom tools can use `{game}` in their launch arguments to substitute the selected game's absolute path (passed safely as a process argument, not a shell command).
 
-Gamepad support in the initial release uses the embedded webview Gamepad API; it may not detect every controller or button on every operating system. **Mouse and keyboard are always available.** Native SDL3 input is in the roadmap.
+### Controller navigation (v0.2 alpha)
+
+The setup wizard **and the entire interface** use the same controller focus system. On supported controllers: D-pad or left stick moves between highlighted elements; Cross / A activates; Circle / B returns; Options / Triangle opens details from the library; L1 / R1 changes libraries or main sections. Focused controls get a visible neon outline. Keyboard arrows, Enter, Escape and F1 also work; mouse remains supported.
+
+Gamepads are read through the operating system's embedded webview Gamepad API. Although DualSense detection works on the user's initial Windows test, support varies across WebView2/WebKit and Bluetooth/USB. **Native SDL3 input is planned, not yet implemented.** Keyboard/mouse remain available if a controller is not exposed.
+
+## Built-in emulator package downloads (v0.2 alpha)
+
+Orbit now includes **Download** buttons in the **setup wizard** and **Emulator Manager**. Selecting one or more emulators first retrieves release metadata from the publisher's own distribution channel; Orbit then shows the project, version, exact file, approximate size and published SHA-256 digest (when supplied) in a **controller-navigable approval dialog**. Nothing downloads until approved.
+
+- **Official upstream sources only:** Dolphin's official download page; Cemu, PCSX2, RPCS3, shadPS4 and Windows Xenia Canary official GitHub release repositories. Third-party mirrors and arbitrary download URLs are not accepted.
+- **Download on demand:** emulator binaries are **not bundled into Orbit's installer**. This prevents redistributing out-of-date, large or differently licensed packages; the download itself happens entirely inside Orbit.
+- **Safety:** HTTPS; 2 GB compressed download limit; SHA-256 verification when the upstream GitHub release supplies a digest; restricted archive entry names and symlinks; 4 GB extracted-size limit; extraction into a versioned directory; download/extraction progress and local diagnostics. Unverified packages are explicitly disclosed in the approval dialogue.
+- **ZIP:** safely extracted in Orbit/Emulators and configured automatically **when the expected executable is found**.
+- **7z and DMG:** currently **downloaded within Orbit**, but require manual extraction/installation and linking. macOS Gatekeeper, third-party prerequisites, and each emulator's install rules still apply. Orbit never runs downloaded installers silently.
+- **Compatibility is not guaranteed.** Official release assets and naming conventions can change; if the feed has no matching platform build, Orbit explains the problem and offers the manual executable selection fallback. Switch native conversion tools require separate adapters.
+
+**Legal distinction:** Only the *emulator application packages* come from official public distribution channels. Orbit **never** downloads games, ROMs, ISOs, BIOS, firmware, console keys or proprietary commercial patches. See [LEGAL.md](docs/LEGAL.md).
 
 ## Mod Hub: important limitations
 
-The v0.1 Mod Hub is an **inventory** for local packages. Imported files are copied under `Mods/Downloads/<game-id>/` and recorded as **stored only**. They are **not automatically extracted, installed, enabled, patched, or executed**. We are deliberately implementing validated per-emulator adapters before permitting one-click deployment. External source buttons navigate to third-party sites and do not install anything.
+The current Mod Hub is an **inventory** for local packages. Imported files are copied under `Mods/Downloads/<game-id>/` and recorded as **stored only**. They are **not automatically extracted, installed, enabled, patched, or executed**. We are deliberately implementing validated per-emulator adapters before permitting one-click deployment. External source buttons navigate to third-party sites and do not install anything.
 
 When installing mods manually, use a trusted source, scan downloads, inspect archives, and keep backups of game and save data. Never run arbitrary untrusted scripts.
 
@@ -151,7 +168,7 @@ Report reproducible issues with your OS, Orbit version, emulator name/version, r
 
 ## Updates
 
-- **Orbit itself:** planned signed auto-update on launch. Not enabled in v0.1 because update signing credentials and a release feed have not been provisioned.
+- **Orbit itself:** planned signed auto-update on launch. Not enabled in v0.2 because update signing credentials and a release feed have not been provisioned.
 - **Emulators / mods:** planned launch-time checks with **notification-only** installation approval.
 - **Commercial game updates:** Orbit cannot provide licensed patches or download proprietary updates. Users must obtain them through legitimate sources and follow emulator-specific installation procedures.
 
@@ -171,8 +188,7 @@ See [Releasing](docs/RELEASING.md) for the checklist required before enabling th
 
 ## Credits
 
-- **Project creator, maintainer & bug fixes:** [@blackrukh](https://github.com/blackrukh).
-- **Feature development:** [@orbit-dev](https://github.com/orbit-dev) (development role; individual contributions appear in GitHub commit history).
+- **Project creator, sole developer & maintainer:** [@blackrukh](https://github.com/blackrukh) — features, UI, bug fixes and releases.
 - **Tauri**, **Rust**, **React**, **TypeScript**, **Vite**, and **Lucide** — application tools and libraries; their respective licenses apply.
 - **Special thanks / inspiration:** [XOrA](https://github.com/aandujar98/xora) for its console-style interface approach, **Lichii** for mod-management inspiration, and **SUMEE!** for the idea of a unified emulator experience. Orbit is an independent project and is **not affiliated with, endorsed by, or a fork of** these projects.
 - **Visual inspiration:** PlayStation-style XMB navigation and Frutiger Aero aesthetics. All named brands remain the property of their respective owners.

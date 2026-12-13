@@ -5,7 +5,7 @@ Describe the feature or bug fix, including the affected console/emulator when re
 ## Type of change
 
 - [ ] Bug fix (`fix/*`, @blackrukh)
-- [ ] Feature (`feature/*`, @orbit-dev)
+- [ ] Feature (`feature/*`, @blackrukh)
 - [ ] Dependency or workflow maintenance
 - [ ] Documentation
 

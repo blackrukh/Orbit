@@ -1,5 +1,6 @@
 //! Orbit's local-first desktop backend. No remote code execution, no shell interpolation,
 //! no game/firmware downloads. User-chosen paths are passed to native child processes.
+mod emulator_download;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, fs, io::Write, path::{Path, PathBuf}, process::Command, sync::Mutex, time::Instant};
@@ -32,6 +33,7 @@ struct Emulator {
     args: Vec<String>,
     website: String,
     #[serde(default)] custom: bool,
+    #[serde(default)] downloaded_package: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -93,7 +95,7 @@ fn emulator_defaults() -> Vec<Emulator> {
     definitions.iter().map(|(id,name,consoles,args,website)| Emulator {
         id: id.to_string(), name: name.to_string(), consoles: consoles.iter().map(|s|s.to_string()).collect(),
         executable: detect_emulator(id), args: args.iter().map(|s|s.to_string()).collect(),
-        website: website.to_string(), custom: false
+        website: website.to_string(), custom: false, downloaded_package: None
     }).collect()
 }
 fn executable_candidates(id: &str) -> &'static [&'static str] {
@@ -332,7 +334,7 @@ fn add_custom_emulator(input:CustomEmulatorInput,s:State<'_,Shared>)->Result<App
     if input.name.trim().is_empty() || input.consoles.is_empty() || !Path::new(&input.executable).is_file() {return Err("Provide a name, console and valid executable".into());}
     let mut store=lock(&s)?;
     store.data.emulators.push(Emulator{id:Uuid::new_v5(&Uuid::NAMESPACE_URL,format!("{}{}",input.name,input.executable).as_bytes()).to_string(),
-        name:input.name,consoles:input.consoles,executable:input.executable,args:input.args,website:String::new(),custom:true});
+        name:input.name,consoles:input.consoles,executable:input.executable,args:input.args,website:String::new(),custom:true,downloaded_package:None});
     store.save()?;
     Ok(store.data.clone())
 }
@@ -505,6 +507,36 @@ fn export_diagnostics(s:State<'_,Shared>)->Result<String,String>{
     Ok(path.to_string_lossy().to_string())
 }
 #[tauri::command]
+async fn emulator_release(emulator_id:String)->Result<emulator_download::Release,String>{
+    tauri::async_runtime::spawn_blocking(move||emulator_download::release(&emulator_id))
+        .await.map_err(|e|format!("Release lookup worker failed: {e}"))?
+}
+#[tauri::command]
+async fn install_emulator(app:AppHandle,emulator_id:String,root:String,approved_version:String,approved_asset:String)->Result<AppData,String>{
+    tauri::async_runtime::spawn_blocking(move||{
+        let id=emulator_id.clone();
+        let result=emulator_download::install(&app,&id,Path::new(&root),&approved_version,&approved_asset);
+        let state=app.state::<Shared>();
+        let mut store=state.lock().map_err(|_|"Orbit state lock poisoned".to_string())?;
+        match result {
+            Ok(installed)=>{
+                if let Some(executable)=&installed.executable {
+                    if let Some(emu)=store.data.emulators.iter_mut().find(|e|e.id==id){emu.executable=executable.clone();}
+                }
+                if let Some(emu)=store.data.emulators.iter_mut().find(|e|e.id==id){emu.downloaded_package=Some(installed.package_path.clone());}
+                store.diagnostic("info","emulator_download",format!("Downloaded {} {} from approved upstream; SHA-256 {}; executable configured: {}",id,installed.release.version,installed.downloaded_sha256,installed.executable.is_some()));
+                store.save()?;
+                Ok(store.data.clone())
+            },
+            Err(error)=>{
+                store.diagnostic("error","emulator_download",format!("{id}: {error}"));
+                let _=store.save();
+                Err(error)
+            }
+        }
+    }).await.map_err(|e|format!("Emulator download worker failed: {e}"))?
+}
+#[tauri::command]
 fn system_platform()->String{platform().into()}
 
 pub fn run() {
@@ -513,7 +545,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| { let store=Store::load(app.handle()); app.manage(Mutex::new(store)); Ok(()) })
         .invoke_handler(tauri::generate_handler![app_snapshot, complete_setup,scan_library,add_game,toggle_favorite,set_game_artwork,game_artwork,
-            configure_emulator,add_custom_emulator,set_emulator_args,assign_emulator,update_preferences,launch_game,import_mod,remove_game,rename_game,refresh_emulator_detection,report_frontend_error,health_check,export_diagnostics,system_platform])
+            configure_emulator,add_custom_emulator,set_emulator_args,assign_emulator,update_preferences,launch_game,import_mod,remove_game,rename_game,refresh_emulator_detection,report_frontend_error,health_check,export_diagnostics,system_platform,emulator_release,install_emulator])
         .run(tauri::generate_context!())
         .expect("error running Orbit");
 }
