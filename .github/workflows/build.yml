@@ -20,7 +20,7 @@ jobs:
         include:
           - name: Windows x64
             os: windows-latest
-            target: ''
+            target: '--bundles nsis'
           - name: macOS Apple Silicon
             os: macos-latest
             target: '--target aarch64-apple-darwin'
@@ -44,8 +44,12 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         with:
           args: ${{ matrix.target }}
-      - uses: actions/upload-artifact@v4
+      # GitHub Actions automatically delivers artifacts as ZIP archives.
+      # Uploading only the EXE produces a single ZIP containing just the NSIS installer.
+      - name: Upload Windows NSIS setup only
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
         with:
-          name: orbit-${{ matrix.os }}
-          path: src-tauri/target/**/release/bundle/**
-          if-no-files-found: warn
+          name: Orbit-Windows-Setup
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
