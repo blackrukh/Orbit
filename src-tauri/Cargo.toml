@@ -1,6 +1,6 @@
 [package]
 name = "orbit"
-version = "0.2.1"
+version = "0.3.0"
 description = "A cross-platform emulation frontend"
 authors = ["blackrukh"]
 edition = "2021"
@@ -27,3 +27,6 @@ base64 = "0.22"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 sha2 = "0.10"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+sevenz-rust2 = { version = "=0.27.0", default-features = false, features = ["util"] }
+tauri-plugin-updater = "2"
+url = "2"

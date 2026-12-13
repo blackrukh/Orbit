@@ -62,6 +62,7 @@ if (isDesktopTest) {
         case 'refresh_emulator_detection':
           return structuredClone(sampleData);
         case 'system_platform': return 'windows';
+        case 'check_orbit_update': return { configured: false, available: false, currentVersion: '0.3.0', version: null, notes: null };
         case 'plugin:event|listen': {
           const id = ++nextEventId;
           registeredEventIds.add(id);

@@ -80,6 +80,9 @@ export function useControllerNavigation(actions:NavigationActions){
   },[actions.key]);
   useEffect(()=>{
     const keyboard=(e:KeyboardEvent)=>{
+      if(!['Shift','Control','Alt','Meta'].includes(e.key)){
+        document.documentElement.dataset.orbitInput='keyboard';
+      }
       const tag=(e.target as HTMLElement)?.tagName;
       const editing=tag==='INPUT' || tag==='TEXTAREA';
       if((e.key==='Escape'||e.key==='Backspace')&&!editing){e.preventDefault();actionsRef.current.onBack();return;}
@@ -88,11 +91,16 @@ export function useControllerNavigation(actions:NavigationActions){
       if(e.key==='F1'&&!editing){e.preventDefault();actionsRef.current.onOptions();}
     };
     window.addEventListener('keydown',keyboard);
+    const onPointer=()=>{document.documentElement.dataset.orbitInput='pointer';};
+    window.addEventListener('pointerdown',onPointer);
     let raf=0;let connected:string|null=null;const last=new Map<string,number>();
     const action=(name:string,held:boolean,now:number,repeat=false,handler=()=>{})=>{
       if(!held){last.delete(name);return;}
       const previous=last.get(name);
-      if(previous===undefined || repeat && now-previous>175){last.set(name,now);handler();}
+      if(previous===undefined || repeat && now-previous>190){
+        document.documentElement.dataset.orbitInput='gamepad';
+        last.set(name,now);handler();
+      }
     };
     const poll=(time:number)=>{
       const pad=[...(navigator.getGamepads?.() ?? [])].find((p):p is Gamepad=>Boolean(p&&p.connected))??null;
@@ -118,6 +126,6 @@ export function useControllerNavigation(actions:NavigationActions){
       e.target.classList.add('controller-focused');
     }};
     window.addEventListener('focusin',onFocus);
-    return()=>{window.removeEventListener('keydown',keyboard);window.removeEventListener('focusin',onFocus);cancelAnimationFrame(raf);last.clear();};
+    return()=>{window.removeEventListener('keydown',keyboard);window.removeEventListener('pointerdown',onPointer);window.removeEventListener('focusin',onFocus);cancelAnimationFrame(raf);last.clear();};
   },[]);
 }

@@ -1,3 +1,12 @@
+## [0.3.0] — unreleased (development)
+
+- Added controller-navigable Orbit Update Center with signed Windows release discovery, confirmation and in-app NSIS installation (requires repository signing setup; v0.3.0 is installed manually once).
+- Official Dolphin release metadata now uses the upstream updater API instead of the 403-blocked website HTML.
+- Added safe 7z extraction and an explicit Finish setup flow for archives downloaded by older builds; "Ready" now means a detected, configured emulator executable.
+- Revised controller selection to use a gliding, softly illuminated active item rather than large desktop-style rectangular focus rings; retained accessible keyboard focus.
+- Added a slowly moving nebula, translucent Aero lighting, and reduced-motion support.
+- Retained a single EXE custom asset for Windows GitHub Releases. Signed metadata is published separately without adding installer downloads.
+
 # Changelog
 
 ## [0.2.1-alpha] — Startup verification and direct NSIS EXE releases
