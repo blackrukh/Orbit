@@ -2,6 +2,7 @@ import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { AlertCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { isDesktop, native } from './api';
+import manifest from '../package.json';
 
 type Props = { children: ReactNode };
 type State = { error: string | null };
@@ -32,6 +33,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         <h1>Orbit needs a restart.</h1>
         <p>The interface hit an unexpected error. If you're using the desktop app, a local diagnostic event was recorded for review.</p>
         <pre>{this.state.error}</pre>
+        <small data-testid="orbit-build-version">Orbit v{manifest.version} · Include this version with bug reports.</small>
         <button className="button button-primary" onClick={() => window.location.reload()}><RefreshCw size={18}/> Restart interface</button>
         <small><ShieldCheck size={15}/> Your installed game files were not modified by this screen.</small>
       </div>

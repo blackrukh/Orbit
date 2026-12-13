@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1-alpha] — Startup verification and direct NSIS EXE releases
+
+- New boot smoke test exercises the loading-to-UI transition to catch React hook-order crashes.
+- Version displayed on fatal error screens to distinguish an older installed build from the latest one.
+- Windows GitHub Releases now distribute a single NSIS `.exe` directly, without a ZIP wrapper.
+
+
 ## [0.2.0-alpha] — Controller-first redesign and in-app emulator packages (development)
 
 ### Added
