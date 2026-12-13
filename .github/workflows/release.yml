@@ -1,4 +1,4 @@
-name: Draft pre-release
+name: Draft Windows NSIS pre-release
 
 on:
   workflow_dispatch:
@@ -8,34 +8,44 @@ permissions:
 
 jobs:
   draft:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            args: ''
-          - os: macos-latest
-            args: '--target aarch64-apple-darwin'
-    runs-on: ${{ matrix.os }}
+    name: Windows NSIS setup ZIP
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
       - run: npm install --no-audit --no-fund
-      - uses: tauri-apps/tauri-action@v1
+      - run: npm run build
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test
+      - name: Build NSIS setup only (no MSI or macOS packages)
+        run: npm run tauri -- build --bundles nsis
+      - name: Create ZIP containing only the NSIS setup executable
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem -Path 'src-tauri/target/release/bundle/nsis' -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) {
+            throw "Expected exactly one NSIS setup.exe, found $($installers.Count)"
+          }
+          $version = node -p "require('./package.json').version"
+          $zip = Join-Path $env:GITHUB_WORKSPACE "Orbit-v$version-Windows-Setup.zip"
+          Compress-Archive -LiteralPath $installers[0].FullName -DestinationPath $zip -Force
+          "ORBIT_RELEASE_ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "ORBIT_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Create draft pre-release with one ZIP asset
+        shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: app-v__VERSION__
-          releaseName: 'Orbit v__VERSION__ (development preview)'
-          releaseBody: 'Early alpha preview. Bring your own lawfully obtained game content. No emulator or game binaries included. Review README and LEGAL.md.'
-          releaseDraft: true
-          prerelease: true
-          args: ${{ matrix.args }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "app-v$env:ORBIT_VERSION"
+          gh release create $tag $env:ORBIT_RELEASE_ZIP `
+            --target $env:GITHUB_SHA `
+            --title "Orbit v$env:ORBIT_VERSION (development preview)" `
+            --notes 'Early alpha preview. Contains only the Windows NSIS setup executable. Bring your own lawfully obtained game content. Review README and LEGAL.md.' `
+            --draft --prerelease
