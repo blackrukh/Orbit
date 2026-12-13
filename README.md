@@ -10,7 +10,7 @@ A space-inspired, controller-friendly desktop frontend for your legally obtained
 
 **Windows · macOS (Apple Silicon) · Local-first · In development**
 
-![Status](https://img.shields.io/badge/status-early%20alpha-5c9fff) ![Version](https://img.shields.io/badge/version-0.2.0--alpha-78b7fa) ![Framework](https://img.shields.io/badge/Tauri-2-4bb9ba)
+![Status](https://img.shields.io/badge/status-early%20alpha-5c9fff) ![Version](https://img.shields.io/badge/version-0.2.1--alpha-78b7fa) ![Framework](https://img.shields.io/badge/Tauri-2-4bb9ba)
 
 </div>
 
@@ -203,3 +203,10 @@ External contributions are **not currently being accepted** while the architectu
 ---
 
 <div align="center"><strong>◉ ORBIT</strong><br/>Built for your collection. Bring your own universe.</div>
+
+## Windows test builds and releases
+
+GitHub Actions always wraps its downloadable build artifacts in ZIP files; that is a GitHub Actions transport format.
+Orbit's **published GitHub Releases** are different: the custom Windows download is now a **single NSIS `.exe` installer** with no extra ZIP wrapper. To prepare one after CI passes, run **Actions → Draft Windows NSIS EXE pre-release → Run workflow** on `main`, then review and publish the resulting draft Release.
+
+A successful CI build proves the code compiles, not that the installed UI starts successfully. The `smoke:boot` test now exercises preview, desktop setup and desktop-library startup in a simulated DOM. On Windows, always install the build with the latest version number. Orbit v0.2.1 was intentionally version-bumped so NSIS can replace earlier v0.2.0 alpha installations cleanly. No updater is included in this alpha release.
