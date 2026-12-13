@@ -398,7 +398,7 @@ fn launch_game(app:AppHandle,game_id:String,s:State<'_,Shared>)->Result<String,S
                 Err(error)=>("error",format!("Failed to monitor game process: {error}"))};
             guard.diagnostic(level,"launch_game",details);
             let _=guard.save();
-        }
+        }; // End the temporary lock result before `state` is dropped (E0597).
     });
     Ok(format!("Started {}",game.title))
 }
