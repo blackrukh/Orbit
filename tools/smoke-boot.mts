@@ -31,6 +31,13 @@ for (const [name, value] of Object.entries({
 // jsdom intentionally does not implement this scrolling API.
 dom.window.HTMLElement.prototype.scrollIntoView = function () {};
 
+// Match the event internals installed by Tauri itself. `listen()` returns a
+// cleanup function that calls this object before invoking plugin:event|unlisten.
+// A desktop smoke test that mocks only `__TAURI_INTERNALS__` crashes during
+// React StrictMode effect cleanup, even though the real desktop runtime does not.
+const registeredEventIds = new Set<number>();
+let nextEventId = 0;
+
 const errors: string[] = [];
 const priorError = console.error;
 console.error = (...args: unknown[]) => {
@@ -42,6 +49,11 @@ let sampleData: import('../src/types.ts').OrbitData;
 if (isDesktopTest) {
   // The mock must be configured BEFORE importing api.ts; that module detects
   // desktop mode when it loads, just as it does inside the installed app.
+  (dom.window as any).__TAURI_EVENT_PLUGIN_INTERNALS__ = {
+    unregisterListener: (_event: string, eventId: number) => {
+      registeredEventIds.delete(eventId);
+    },
+  };
   (dom.window as any).__TAURI_INTERNALS__ = {
     invoke: async (command: string) => {
       switch (command) {
@@ -50,7 +62,11 @@ if (isDesktopTest) {
         case 'refresh_emulator_detection':
           return structuredClone(sampleData);
         case 'system_platform': return 'windows';
-        case 'plugin:event|listen': return 1;
+        case 'plugin:event|listen': {
+          const id = ++nextEventId;
+          registeredEventIds.add(id);
+          return id;
+        }
         case 'plugin:event|unlisten': return null;
         default: throw new Error(`Unmocked Tauri command: ${command}`);
       }
