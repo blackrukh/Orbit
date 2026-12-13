@@ -184,7 +184,9 @@ impl Store {
     }
 }
 type Shared = Mutex<Store>;
-fn lock(s: &State<'_,Shared>) -> Result<std::sync::MutexGuard<'_,Store>,String> { s.lock().map_err(|_|"Orbit state lock poisoned".to_string()) }
+fn lock<'a>(s: &'a State<'_, Shared>) -> Result<std::sync::MutexGuard<'a, Store>, String> {
+    s.lock().map_err(|_| "Orbit state lock poisoned".to_string())
+}
 fn get_game<'a>(data: &'a mut AppData, id: &str) -> Result<&'a mut Game,String> { data.games.iter_mut().find(|g|g.id==id).ok_or_else(||"Game not found".into()) }
 fn stable_id(path: &Path) -> String { Uuid::new_v5(&Uuid::NAMESPACE_URL, path.to_string_lossy().to_lowercase().as_bytes()).to_string() }
 fn proper_title(path: &Path) -> String {
